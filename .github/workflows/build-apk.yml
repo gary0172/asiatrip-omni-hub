@@ -51,7 +51,15 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-        run: gradle --no-daemon assembleRelease
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace assembleRelease 2>&1 | tee build.log
+
+      - name: Show build errors
+        if: failure()
+        run: |
+          msg=$(grep -E -A12 "What went wrong|error:|ERROR|e: |FAILED" build.log | grep -v "^\s*at " | head -60 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')
+          echo "::error title=Gradle build failed::$msg"
 
       - name: Rename APK
         run: |
