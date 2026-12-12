@@ -7,9 +7,12 @@ plugins {
 def ksFile = System.getenv('SIGNING_KEYSTORE_PATH')
 def hasReleaseKey = ksFile != null && file(ksFile).exists()
 
-// 主版本號寫在專案根目錄的 VERSION 檔（例如 1.1），第三碼為 GitHub Actions 建置編號
-def baseVersion = rootProject.file('VERSION').text.trim()
-def buildNumber = System.getenv('VERSION_CODE') ?: '1'
+// 版本號寫在專案根目錄的 VERSION 檔，每次以 0.1 進版（1.1 → 1.2 → … → 1.9 → 2.0）
+// versionCode = 主版本 × 10 + 次版本，例如 1.1 → 11、2.0 → 20
+def appVersion = rootProject.file('VERSION').text.trim()
+def m = (appVersion =~ /^(\d+)\.(\d)$/)
+if (!m.matches()) throw new GradleException("VERSION 格式錯誤：'${appVersion}'，應為 主版本.次版本（次版本 0–9），例如 1.1")
+def appVersionCode = m.group(1).toInteger() * 10 + m.group(2).toInteger()
 
 android {
     namespace 'com.gary0172.asiatrip'
@@ -19,8 +22,8 @@ android {
         applicationId 'com.gary0172.asiatrip'
         minSdk 26
         targetSdk 35
-        versionCode Integer.parseInt(buildNumber)
-        versionName "${baseVersion}.${buildNumber}"
+        versionCode appVersionCode
+        versionName appVersion
     }
 
     signingConfigs {

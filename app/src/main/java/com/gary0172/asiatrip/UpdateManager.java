@@ -33,7 +33,7 @@ import java.util.regex.Pattern;
 
 /**
  * 從 GitHub Releases 檢查、下載並安裝新版 APK。
- * 版本判斷：Release tag 為 v{主版本}.{次版本}.{建置編號}，建置編號即 versionCode。
+ * 版本判斷：Release tag 為 v{主版本}.{次版本}（每次 0.1 進版），versionCode = 主版本 × 10 + 次版本。
  */
 class UpdateManager {
 
@@ -140,8 +140,8 @@ class UpdateManager {
     }
 
     static long parseCode(String tag) {
-        Matcher m = Pattern.compile("(\\d+)\\s*$").matcher(tag);
-        return m.find() ? Long.parseLong(m.group(1)) : -1;
+        Matcher m = Pattern.compile("^v?(\\d+)\\.(\\d)$").matcher(tag.trim());
+        return m.find() ? Long.parseLong(m.group(1)) * 10 + Long.parseLong(m.group(2)) : -1;
     }
 
     private void onChecked(Release r, boolean manual) {
