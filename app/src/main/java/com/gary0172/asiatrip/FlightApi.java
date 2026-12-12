@@ -31,7 +31,7 @@ class FlightApi {
     private static final Pattern ALLOWED_PARAM = Pattern.compile(
             "departure_id|arrival_id|outbound_date|return_date|type|travel_class|currency|hl|gl|adults"
                     + "|stops|sort_by|departure_token|booking_token|show_hidden|deep_search"
-                    + "|q|check_in_date|check_out_date|property_token");
+                    + "|q|check_in_date|check_out_date|property_token|rating|hotel_class|next_page_token");
 
     private final SharedPreferences prefs;
 

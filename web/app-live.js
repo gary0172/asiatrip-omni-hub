@@ -809,6 +809,8 @@
         refreshQuota();
         renderPriceTrendChart();
         renderFlights();
+        renderHotels();
+        if (gh.mode === 'google') ghRender();
       }).catch(function (e) {
         if (/invalid api key/i.test(e.message)) B.setFlightKey('');
         renderKeyStatus();
@@ -823,6 +825,8 @@
         setText('flight-quota', '');
         renderPriceTrendChart();
         renderFlights();
+        renderHotels();
+        if (gh.mode === 'google') ghRender();
       };
     }
   }
@@ -975,6 +979,400 @@
     origRenderHotels();
     decorateHotels();
   };
+
+  // ==========================================================================
+  // 飯店：Google 全區搜尋模式（列出整個地區的飯店，可依評分、星級、評論數篩選）
+  // ==========================================================================
+  var CITY_QUERY = {
+    '札幌／函館': '札幌', '仙台／東北': '仙台', '四國／中國': '高松', '九州其他': '熊本',
+    '北陸': '金澤', '釜山／濟州': '釜山', '台灣': '台北', '其他亞洲': '曼谷'
+  };
+  var GH_MODE_KEY = 'asiatrip-hotel-mode';
+  var gh = {
+    mode: 'curated',
+    minReviews: 0,
+    loadingMore: false,
+    loadingFirst: false,
+    error: '',
+    expanded: {},   // propertyKey -> { status, data, msg }
+    byKey: {}
+  };
+  try { gh.mode = localStorage.getItem(GH_MODE_KEY) === 'google' ? 'google' : 'curated'; } catch (e) { }
+
+  function ghVal(id) {
+    var el = document.getElementById(id);
+    return el ? el.value : '';
+  }
+
+  function ghArea() {
+    var typed = ghVal('gh-area').trim();
+    if (typed) return typed;
+    var city = ghVal('hotel-city');
+    if (!city || city === 'ALL') return '';
+    return CITY_QUERY[city] || city;
+  }
+
+  function ghBaseParams() {
+    var p = {
+      engine: 'google_hotels', q: ghArea() + ' 飯店', currency: 'TWD', hl: 'zh-TW', gl: 'tw', adults: '2',
+      check_in_date: ghVal('hotel-checkin'), check_out_date: ghVal('hotel-checkout')
+    };
+    var sort = ghVal('gh-sort');
+    var rating = ghVal('gh-rating');
+    var cls = ghVal('gh-class');
+    if (sort) p.sort_by = sort;
+    if (rating) p.rating = rating;
+    if (cls) p.hotel_class = cls;
+    return p;
+  }
+
+  /** 依快取串起已載入的每一頁。 */
+  function ghPages(base) {
+    var pages = [];
+    var params = base;
+    for (var i = 0; i < 30; i++) {
+      var d = cacheGet(JSON.stringify(params));
+      if (!d) break;
+      pages.push(d);
+      var tok = d.serpapi_pagination && d.serpapi_pagination.next_page_token;
+      if (!tok) break;
+      params = Object.assign({}, base, { next_page_token: tok });
+    }
+    return pages;
+  }
+
+  function ghNextParams(base, pages) {
+    var last = pages[pages.length - 1];
+    var tok = last && last.serpapi_pagination && last.serpapi_pagination.next_page_token;
+    return tok ? Object.assign({}, base, { next_page_token: tok }) : null;
+  }
+
+  function ghProps(pages) {
+    var seen = {};
+    var out = [];
+    pages.forEach(function (d) {
+      (d.properties || []).forEach(function (p) {
+        var k = p.property_token || p.name;
+        if (!k || seen[k]) return;
+        seen[k] = true;
+        p.__key = String(k).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60) || ('p' + out.length);
+        out.push(p);
+      });
+    });
+    return out;
+  }
+
+  function nightsCount() {
+    var ci = ghVal('hotel-checkin'), co = ghVal('hotel-checkout');
+    if (!ci || !co) return 1;
+    return Math.max(1, Math.round((new Date(co) - new Date(ci)) / 86400000));
+  }
+
+  function ghCardHTML(p) {
+    gh.byKey[p.__key] = p;
+    var img = p.images && p.images[0] && (p.images[0].thumbnail || p.images[0].original_image);
+    var stars = p.extracted_hotel_class || (typeof p.hotel_class === 'number' ? p.hotel_class : 0);
+    var price = p.rate_per_night && p.rate_per_night.extracted_lowest;
+    var saveId = 'gh-' + p.__key;
+    var saved = state.watchlist.hotels.some(function (x) { return x.id === saveId; });
+    var amen = (p.amenities || []).slice(0, 4);
+    var maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.name + ' ' + ghArea());
+    var exp = gh.expanded[p.__key];
+    var btn = 'px-3 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 ';
+    return '<div class="t-card rounded-3xl border overflow-hidden">' +
+      '<div class="flex gap-3 p-3 sm:p-4">' +
+        (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" class="w-24 h-24 sm:w-32 sm:h-28 rounded-2xl object-cover shrink-0 bg-slate-200" />'
+             : '<div class="w-24 h-24 sm:w-32 sm:h-28 rounded-2xl t-subtle border flex items-center justify-center text-3xl shrink-0">🏨</div>') +
+        '<div class="min-w-0 flex-1 space-y-1.5">' +
+          '<h4 class="text-sm sm:text-base font-extrabold t-text-primary leading-snug">' + esc(p.name) + '</h4>' +
+          '<div class="flex flex-wrap items-center gap-1.5 text-[0.6875rem] font-bold">' +
+            (p.overall_rating != null ? '<span class="px-2 py-0.5 rounded-md bg-amber-400 text-slate-900">Google ' + Number(p.overall_rating).toFixed(1) + ' ★</span>' : '') +
+            (p.reviews ? '<span class="t-text-secondary">' + Number(p.reviews).toLocaleString('zh-TW') + ' 則評論</span>' : '<span class="t-text-muted">尚無評論數</span>') +
+            (stars ? '<span class="px-1.5 py-0.5 rounded-md t-subtle border t-text-secondary">' + stars + ' 星級</span>' : '') +
+          '</div>' +
+          (amen.length ? '<div class="text-[0.6875rem] t-text-muted truncate">' + esc(amen.join(' · ')) + '</div>' : '') +
+          '<div class="flex items-end justify-between gap-2 pt-1">' +
+            '<div><div class="text-[0.625rem] font-semibold t-text-muted">每晚最低（2 位成人）</div>' +
+              '<div class="text-lg font-extrabold text-indigo-500">' + (typeof price === 'number' ? formatTWD(price) : '—') + '</div></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="grid grid-cols-3 gap-2 px-3 sm:px-4 pb-3 sm:pb-4">' +
+        '<button onclick="__live.ghPrices(\'' + p.__key + '\')" class="' + btn + 'bg-indigo-600 text-white">💰 比價</button>' +
+        '<a href="' + esc(maps) + '" target="_blank" rel="noopener noreferrer" class="' + btn + 't-subtle border t-text-secondary">📍 地圖</a>' +
+        '<button onclick="__live.ghSave(\'' + p.__key + '\')" class="' + btn +
+          (saved ? 'bg-amber-500/20 text-amber-500 border border-amber-500/40">⭐ 已收藏' : 't-subtle border t-text-secondary">⭐ 收藏') + '</button>' +
+      '</div>' +
+      (exp ? '<div class="px-3 sm:px-4 pb-4">' + ghPricesHTML(p, exp) + '</div>' : '') +
+    '</div>';
+  }
+
+  function ghPricesHTML(p, exp) {
+    if (exp.status === 'loading') return spinner('正在查詢各訂房網站房價…');
+    if (exp.status === 'error') return '<p class="text-xs font-bold text-rose-500">⚠️ ' + esc(exp.msg) + '</p>';
+    var src = exp.data || p;
+    var prices = hotelPrices(src);
+    if (!prices.length) return '<p class="text-xs t-text-muted">Google 未提供此日期的訂房網站房價</p>';
+    var min = prices[0].price;
+    return '<div class="rounded-2xl t-subtle border p-3 space-y-2">' +
+      '<div class="text-[0.6875rem] font-bold t-text-muted">訂房網站房價排行（每晚，' + nightsCount() + ' 晚）</div>' +
+      prices.slice(0, 10).map(function (x, i) {
+        var diff = x.price - min;
+        return '<div class="flex items-center justify-between gap-2 rounded-xl t-card border px-3 py-2">' +
+          '<div class="flex items-center gap-2 min-w-0">' +
+            '<span class="w-5 h-5 rounded-full flex items-center justify-center text-[0.625rem] font-extrabold shrink-0 ' +
+              (i === 0 ? 'bg-emerald-500 text-white' : 't-subtle border t-text-secondary') + '">' + (i + 1) + '</span>' +
+            (x.logo ? '<img src="' + esc(x.logo) + '" alt="" class="w-5 h-5 rounded bg-white object-contain shrink-0" loading="lazy" />' : '') +
+            '<span class="text-xs font-extrabold t-text-primary truncate">' + esc(x.source) + '</span>' +
+            (x.official ? '<span class="text-[0.5625rem] px-1 py-0.5 rounded t-accent-soft border shrink-0">官網</span>' : '') +
+          '</div>' +
+          '<div class="flex items-center gap-2 shrink-0">' +
+            '<span class="text-xs font-extrabold text-indigo-500">' + formatTWD(x.price) + '</span>' +
+            (diff > 0 ? '<span class="text-[0.625rem] font-semibold text-rose-500">+' + Math.round(diff).toLocaleString('zh-TW') + '</span>' : '') +
+            (x.link ? '<a href="' + esc(x.link) + '" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg text-[0.6875rem] font-bold bg-indigo-600 text-white">前往 ↗</a>' : '') +
+          '</div></div>';
+      }).join('') + '</div>';
+  }
+
+  function ghRender() {
+    var box = document.getElementById('gh-results');
+    if (!box) return;
+    gh.byKey = {};
+    if (!liveEnabled()) {
+      box.innerHTML = '<div class="t-card rounded-3xl border p-8 text-center space-y-3"><div class="text-4xl">🔑</div>' +
+        '<p class="font-bold t-text-primary">Google 全區搜尋需要 SerpApi 金鑰</p>' +
+        (hasBridge ? '<button onclick="__live.goSettings()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">前往設定</button>'
+                   : '<p class="text-xs t-text-muted">此功能僅在 Android App 中提供</p>') + '</div>';
+      return;
+    }
+    var base = ghBaseParams();
+    var pages = ghArea() ? ghPages(base) : [];
+    if (!pages.length) {
+      var msg = gh.loadingFirst ? spinner('正在搜尋 Google 飯店…')
+        : (gh.error ? '<p class="font-bold text-rose-500">⚠️ ' + esc(gh.error) + '</p>' : '');
+      box.innerHTML = '<div class="t-card rounded-3xl border p-8 text-center space-y-3">' +
+        (msg || '<div class="text-4xl">🔍</div><p class="font-bold t-text-primary">' +
+          (ghArea() ? '按「搜尋 Google 飯店」列出「' + esc(ghArea()) + '」的飯店' : '請在上方選擇城市，或輸入地區名稱') + '</p>' +
+          '<p class="text-xs t-text-muted">每次搜尋約 20 間、使用 1 次額度；評論數篩選不耗額度</p>') +
+        '</div>';
+      return;
+    }
+    var all = ghProps(pages);
+    var list = all.filter(function (p) { return !gh.minReviews || (p.reviews || 0) >= gh.minReviews; });
+    var next = ghNextParams(base, pages);
+    var fetched = new Date(Math.min.apply(null, pages.map(function (d) { return d.__fetchedAt; })));
+    var hh = ('0' + fetched.getHours()).slice(-2) + ':' + ('0' + fetched.getMinutes()).slice(-2);
+    box.innerHTML =
+      '<div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl t-emerald-soft border px-4 py-2.5 text-xs font-bold">' +
+        '<span>✅ Google 飯店 · 「' + esc(ghArea()) + '」顯示 ' + list.length + ' / 已載入 ' + all.length + ' 間 · ' + hh + '</span>' +
+        '<button onclick="__live.ghSearch(true)" class="underline">🔄 重新搜尋</button>' +
+      '</div>' +
+      (list.length
+        ? '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">' + list.map(ghCardHTML).join('') + '</div>'
+        : '<div class="t-card rounded-3xl border p-8 text-center text-sm t-text-muted">已載入的飯店中沒有符合評論數條件的，可放寬條件或載入更多</div>') +
+      (next
+        ? '<button onclick="__live.ghMore()" class="w-full py-3 rounded-2xl t-card border text-sm font-extrabold text-indigo-500"' + (gh.loadingMore ? ' disabled' : '') + '>' +
+            (gh.loadingMore ? '載入中…' : '⬇️ 載入更多飯店（約 20 間，使用 1 次額度）') + '</button>'
+        : '<p class="text-center text-xs t-text-muted py-2">已載入全部搜尋結果</p>');
+  }
+
+  api.ghSearch = function (force) {
+    if (!liveEnabled()) { ghRender(); return; }
+    if (!ghArea()) { showToast('請先選擇城市或輸入地區'); return; }
+    var base = ghBaseParams();
+    if (!base.check_in_date || !base.check_out_date) { showToast('請先選擇入住與退房日期'); return; }
+    if (force) {
+      var pg = ghPages(base);
+      var params = base;
+      pg.forEach(function (d) {
+        cacheDrop(JSON.stringify(params));
+        var tok = d.serpapi_pagination && d.serpapi_pagination.next_page_token;
+        if (tok) params = Object.assign({}, base, { next_page_token: tok });
+      });
+    }
+    var wasCached = !!cacheGet(JSON.stringify(base));
+    gh.error = '';
+    gh.loadingFirst = true;
+    gh.expanded = {};
+    ghRender();
+    apiSearch(base).then(function () {
+      showToast(wasCached ? '已顯示 3 小時內的搜尋結果（未使用額度）' : '已取得 Google 飯店搜尋結果 🏨');
+    }).catch(function (e) {
+      gh.error = friendlyError(e.message);
+    }).then(function () {
+      gh.loadingFirst = false;
+      ghRender();
+      refreshQuota();
+    });
+  };
+
+  api.ghMore = function () {
+    var base = ghBaseParams();
+    var next = ghNextParams(base, ghPages(base));
+    if (!next || gh.loadingMore) return;
+    gh.loadingMore = true;
+    ghRender();
+    apiSearch(next).catch(function (e) {
+      showToast(friendlyError(e.message));
+    }).then(function () {
+      gh.loadingMore = false;
+      ghRender();
+      refreshQuota();
+    });
+  };
+
+  api.ghPrices = function (key) {
+    var p = gh.byKey[key];
+    if (!p) return;
+    if (gh.expanded[key]) { delete gh.expanded[key]; ghRender(); return; }
+    // 搜尋結果本身已含各網站房價時直接顯示，不再花額度
+    if (hotelPrices(p).length > 1 || !p.property_token) {
+      gh.expanded[key] = { status: 'done', data: null };
+      ghRender();
+      return;
+    }
+    var exp = { status: 'loading' };
+    gh.expanded[key] = exp;
+    ghRender();
+    apiSearch({
+      engine: 'google_hotels', property_token: p.property_token, q: p.name, currency: 'TWD', hl: 'zh-TW', gl: 'tw', adults: '2',
+      check_in_date: ghVal('hotel-checkin'), check_out_date: ghVal('hotel-checkout')
+    }).then(function (d) {
+      exp.status = 'done';
+      exp.data = d;
+    }).catch(function (e) {
+      exp.status = 'error';
+      exp.msg = friendlyError(e.message);
+    }).then(function () {
+      if (gh.expanded[key] === exp) ghRender();
+      refreshQuota();
+    });
+  };
+
+  api.ghSave = function (key) {
+    var p = gh.byKey[key];
+    if (!p) return;
+    var id = 'gh-' + key;
+    var idx = state.watchlist.hotels.findIndex(function (x) { return x.id === id; });
+    if (idx >= 0) {
+      state.watchlist.hotels.splice(idx, 1);
+      showToast('已從收藏移除 ' + p.name);
+    } else {
+      var prices = hotelPrices(p);
+      var low = p.rate_per_night && p.rate_per_night.extracted_lowest;
+      state.watchlist.hotels.push({
+        id: id, name: p.name, city: ghArea(),
+        lowestPrice: typeof low === 'number' ? low : (prices[0] ? prices[0].price : 0),
+        sourceLabel: prices[0] ? prices[0].source : 'Google 飯店'
+      });
+      showToast('已將 ' + p.name + ' 加入收藏與預算');
+    }
+    updateBadges();
+    ghRender();
+    if (state.activeTab === 'budget') renderWatchlistAndBudget();
+  };
+
+  api.ghMode = function (mode) {
+    gh.mode = mode === 'google' ? 'google' : 'curated';
+    try { localStorage.setItem(GH_MODE_KEY, gh.mode); } catch (e) { }
+    ghApplyMode();
+  };
+
+  function ghApplyMode() {
+    var g = gh.mode === 'google';
+    var on = 'flex-1 px-4 py-2.5 rounded-xl text-sm font-extrabold transition bg-indigo-600 text-white shadow-sm';
+    var off = 'flex-1 px-4 py-2.5 rounded-xl text-sm font-extrabold transition t-text-secondary';
+    var b1 = document.getElementById('gh-mode-curated'), b2 = document.getElementById('gh-mode-google');
+    if (b1) b1.className = g ? off : on;
+    if (b2) b2.className = g ? on : off;
+    document.querySelectorAll('[data-curated-only]').forEach(function (el) { el.classList.toggle('hidden', g); });
+    var panel = document.getElementById('gh-panel');
+    if (panel) panel.classList.toggle('hidden', !g);
+    if (g) ghRender();
+  }
+
+  function ghSelect(id, label, options) {
+    return '<div><label for="' + id + '" class="block text-xs font-bold t-text-muted uppercase tracking-wider mb-1.5">' + label + '</label>' +
+      '<select id="' + id + '" class="t-input w-full rounded-xl border px-3 py-2.5 text-sm font-semibold outline-none">' +
+      options.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('') + '</select></div>';
+  }
+
+  function ghInitUI() {
+    var section = document.getElementById('tab-hotels');
+    var filterCard = document.getElementById('hotel-city') && document.getElementById('hotel-city').closest('.t-card');
+    var results = document.getElementById('hotel-results-container');
+    if (!section || !filterCard || !results) return;
+
+    // 精選模式專用的元素：關鍵字、排序、住宿類型、精選結果
+    var kw = document.getElementById('hotel-search');
+    var sort = document.getElementById('hotel-sort');
+    var chips = document.querySelector('.hotel-cat-chip');
+    [kw && kw.parentElement, sort && sort.parentElement, chips && chips.parentElement, results.parentElement].forEach(function (el) {
+      if (el) el.setAttribute('data-curated-only', '');
+    });
+
+    var toggle = document.createElement('div');
+    toggle.className = 'flex p-1 rounded-2xl t-subtle border gap-1';
+    toggle.innerHTML =
+      '<button id="gh-mode-curated" onclick="__live.ghMode(\'curated\')">⭐ 精選推薦</button>' +
+      '<button id="gh-mode-google" onclick="__live.ghMode(\'google\')">🔍 Google 全區搜尋</button>';
+    section.insertBefore(toggle, filterCard);
+
+    var panel = document.createElement('div');
+    panel.id = 'gh-panel';
+    panel.className = 'space-y-4 hidden';
+    panel.innerHTML =
+      '<div class="t-card rounded-3xl border p-5 sm:p-6 space-y-4">' +
+        '<div><label for="gh-area" class="block text-xs font-bold t-text-muted uppercase tracking-wider mb-1.5">指定地區（選填）</label>' +
+          '<input id="gh-area" type="text" placeholder="例如：恩納村、石垣島、北谷；留空則使用上方城市" class="t-input w-full rounded-xl border px-3.5 py-2.5 text-sm font-semibold outline-none" /></div>' +
+        '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">' +
+          ghSelect('gh-sort', '排序', [['13', '最多評論'], ['3', '最低價'], ['8', '最高評分'], ['', 'Google 相關度']]) +
+          ghSelect('gh-rating', 'Google 評分', [['', '不限'], ['7', '3.5 以上'], ['8', '4.0 以上'], ['9', '4.5 以上']]) +
+          ghSelect('gh-class', '飯店星級', [['', '不限'], ['3,4,5', '三星以上'], ['4,5', '四星以上'], ['5', '五星']]) +
+        '</div>' +
+        '<div class="flex items-center gap-2 overflow-x-auto no-scrollbar">' +
+          '<span class="text-xs font-bold t-text-muted shrink-0">評論數：</span>' +
+          [[0, '不限'], [300, '300 以上'], [500, '500 以上'], [1000, '1000 以上']].map(function (r) {
+            return '<button data-ghrev="' + r[0] + '" class="gh-rev-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer">' + r[1] + '</button>';
+          }).join('') +
+        '</div>' +
+        '<button onclick="__live.ghSearch(false)" class="w-full py-3 rounded-2xl bg-indigo-600 text-white text-sm font-extrabold">🔍 搜尋 Google 飯店（1 次額度）</button>' +
+        '<p class="text-[0.6875rem] t-text-muted">評分、星級、排序由 Google 篩選（換條件需重新搜尋）；評論數在手機上篩選，不耗額度。相同條件 3 小時內不重複計算。</p>' +
+      '</div>' +
+      '<div id="gh-results" class="space-y-4"></div>';
+    section.appendChild(panel);
+
+    function paintRevChips() {
+      document.querySelectorAll('.gh-rev-chip').forEach(function (c) {
+        var active = Number(c.dataset.ghrev) === gh.minReviews;
+        c.className = 'gh-rev-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ' +
+          (active ? 'bg-teal-600 text-white shadow-sm' : 't-chip-inactive');
+      });
+    }
+    panel.addEventListener('click', function (e) {
+      var c = e.target.closest && e.target.closest('.gh-rev-chip');
+      if (!c) return;
+      var v = Number(c.dataset.ghrev);
+      gh.minReviews = gh.minReviews === v ? 0 : v;   // 再按一次＝不限
+      paintRevChips();
+      ghRender();
+    });
+    paintRevChips();
+
+    // 條件變更：有快取就直接顯示，沒有就提示按搜尋（不自動花額度）
+    ['gh-sort', 'gh-rating', 'gh-class', 'hotel-city', 'hotel-checkin', 'hotel-checkout'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('change', function () { gh.error = ''; gh.expanded = {}; if (gh.mode === 'google') ghRender(); });
+    });
+    var area = document.getElementById('gh-area');
+    if (area) {
+      area.addEventListener('input', function () { gh.error = ''; if (gh.mode === 'google') ghRender(); });
+      area.addEventListener('keydown', function (e) { if (e.key === 'Enter') { area.blur(); api.ghSearch(false); } });
+    }
+    ghApplyMode();
+  }
+
+  window.addEventListener('DOMContentLoaded', ghInitUI);
 
   // ==========================================================================
   // 篩選按鈕：再按一次已選取的項目＝取消篩選（回到「全部」）
