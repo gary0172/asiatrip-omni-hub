@@ -8,6 +8,9 @@
 - 所有選項集中在底部導覽列：機票、飯店、收藏、傳送門、⚙️ 設定
 - 設定頁：深淺主題、自動檢查更新開關、立即檢查更新（從 GitHub Releases 下載並安裝）
 - 版型以寬度判斷：寬與高都 ≥ 600dp 為平板（Galaxy Tab S9 FE），其餘為手機（S26 Ultra，含橫放）
+- 即時機票（需在設定填入 SerpApi 金鑰）：Google 機票的真實航班時刻、班號、票價、價格分析，可選回程並比較各訂票網站價格排行；台灣旅行社（易遊網、雄獅等）提供快速連結
+- 飯店可查 Google 即時評分與各訂房網站房價；原本內建的評分與 6 大通路價格標示為「參考示意」
+- 篩選按鈕（國籍、航空類型、住宿類型）再按一次即取消篩選
 - 航空官網、訂房網、Google Maps 連結改由手機瀏覽器或 Google Maps App 開啟
 - 返回鍵：先回到「機票比價」分頁；在首頁時連按兩次才離開
 - 深淺主題會同步狀態列與導覽列顏色
@@ -31,6 +34,7 @@
 ```
 AsiaTrip Omni Hub 亞洲機酒比價中心.htm   原始網頁（唯一需要維護的網頁檔）
 scripts/prepare_web.py                    轉換網頁 → APK 內頁面
+web/app-live.js                           App 專用：即時機票／飯店資料、篩選切換
 app/src/main/java/.../MainActivity.java   WebView 外殼
 .github/workflows/build-apk.yml           自動建置 APK
 ```

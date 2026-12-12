@@ -38,6 +38,7 @@ public class MainActivity extends Activity {
     private long lastBackPress = 0;
     private boolean isDark = false;
     private UpdateManager updater;
+    private FlightApi flightApi;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -71,6 +72,7 @@ public class MainActivity extends Activity {
         });
 
         updater = new UpdateManager(this);
+        flightApi = new FlightApi(this);
 
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState);
@@ -176,6 +178,63 @@ public class MainActivity extends Activity {
         public void checkForUpdate() {
             runOnUiThread(() -> updater.check(true));
         }
+
+        // ---------------- 即時機票（SerpApi / Google 機票）----------------
+
+        @JavascriptInterface
+        public boolean hasFlightKey() {
+            return flightApi.hasKey();
+        }
+
+        @JavascriptInterface
+        public String getFlightKeyHint() {
+            return flightApi.keyHint();
+        }
+
+        @JavascriptInterface
+        public void setFlightKey(String key) {
+            flightApi.setKey(key);
+        }
+
+        /** 非同步查詢；結果以 window.__flightApiCallback(reqId, ok, body) 回傳。 */
+        @JavascriptInterface
+        public void flightSearch(String reqId, String paramsJson) {
+            new Thread(() -> {
+                try {
+                    deliver(reqId, true, flightApi.search(paramsJson));
+                } catch (Exception e) {
+                    deliver(reqId, false, e.getMessage() == null ? "查詢失敗" : e.getMessage());
+                }
+            }, "flight-search").start();
+        }
+
+        @JavascriptInterface
+        public void flightAccount(String reqId) {
+            new Thread(() -> {
+                try {
+                    deliver(reqId, true, flightApi.account());
+                } catch (Exception e) {
+                    deliver(reqId, false, e.getMessage() == null ? "查詢失敗" : e.getMessage());
+                }
+            }, "flight-account").start();
+        }
+
+        /** 開啟訂票網站：先解析 Google 轉址，失敗時改開 fallbackUrl。 */
+        @JavascriptInterface
+        public void openBooking(String url, String postData, String fallbackUrl) {
+            new Thread(() -> {
+                String target = FlightApi.resolveBookingUrl(url, postData);
+                String finalUrl = target != null ? target : fallbackUrl;
+                if (finalUrl == null || finalUrl.isEmpty()) return;
+                runOnUiThread(() -> handleUrl(Uri.parse(finalUrl)));
+            }, "open-booking").start();
+        }
+    }
+
+    private void deliver(String reqId, boolean ok, String body) {
+        String js = "window.__flightApiCallback && window.__flightApiCallback("
+                + JSONObject.quote(reqId) + "," + ok + "," + JSONObject.quote(body) + ")";
+        runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript(js, null); });
     }
 
     /** 返回鍵：先回到「機票比價」分頁，已在首頁時需連按兩次才離開。 */

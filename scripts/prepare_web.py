@@ -7,12 +7,14 @@
   4. 固定預設字體大小（不再讀取 localStorage 的字體設定）
   5. 若 assets/tailwind.js 存在，改用本機 Tailwind（離線也不跑版）
   6. 注入 Android 橋接程式：主題同步系統列、返回鍵、設定頁與自動更新
+  7. 注入 web/app-live.js：Google 機票即時航班、Google 飯店即時評分房價、篩選可再按取消
 
 用法：python scripts/prepare_web.py  （之後更新網頁只要換掉 .htm 再 push 即可）
 """
 import glob
 import os
 import re
+import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -125,6 +127,29 @@ SETTINGS_SECTION = f"""
               <p id="update-status" class="text-xs t-text-muted min-h-[1rem]"></p>
             </div>
 
+            <div class="t-card border rounded-2xl p-5 space-y-3 md:col-span-2">
+              <h3 class="font-extrabold t-text-primary">✈️ 即時機票與飯店資料（Google 機票 / Google 飯店）</h3>
+              <p class="text-xs t-text-secondary leading-relaxed">
+                填入 SerpApi 的 API Key 後，機票頁會顯示真實航班時刻、班號與票價，並可比較各訂票網站價格；飯店可查詢 Google 即時評分與各訂房網站房價。
+                免費方案每月約 250 次查詢，只有按下查詢按鈕才會使用額度，相同條件 3 小時內不重複計算。
+              </p>
+              <div class="flex items-center justify-between gap-2 text-sm">
+                <span class="t-text-secondary">目前狀態</span>
+                <span id="flight-key-status" class="font-bold t-text-primary text-right">—</span>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input type="password" id="flight-key-input" autocomplete="off" placeholder="貼上 SerpApi API Key"
+                  class="t-input flex-1 rounded-xl border px-3.5 py-2.5 text-sm font-semibold outline-none" />
+                <div class="flex gap-2">
+                  <button id="flight-key-save" type="button" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-extrabold">儲存</button>
+                  <button id="flight-key-clear" type="button" class="hidden flex-1 sm:flex-none px-4 py-2.5 rounded-xl t-subtle border t-text-secondary text-sm font-bold">清除</button>
+                </div>
+              </div>
+              <p id="flight-quota" class="text-xs font-semibold text-indigo-500 min-h-[1rem]"></p>
+              <a href="https://serpapi.com/users/sign_up" target="_blank" rel="noopener noreferrer"
+                class="inline-flex items-center gap-1 text-xs font-bold text-indigo-500">還沒有金鑰？免費註冊 SerpApi ↗</a>
+            </div>
+
             <div class="t-card border rounded-2xl p-5 space-y-2 md:col-span-2">
               <h3 class="font-extrabold t-text-primary">ℹ️ 關於</h3>
               <p class="text-sm t-text-secondary">AsiaTrip Omni Hub 亞洲機酒比價中心</p>
@@ -228,6 +253,18 @@ def main():
                "      state.fontSizeOffset = 0;\n\n      ",
                "啟動時讀取字體設定")
 
+    # 4b. 飯店卡片：標示參考資料，並預留 Google 即時資料位置
+    html = cut(html, r'<span class="text-xs font-bold bg-amber-400 text-slate-900 px-2 py-0.5 rounded-md">評分 \$\{h\.rating\} ★</span>',
+               '<span data-hotel-rating="${h.id}" class="text-xs font-bold bg-amber-400 text-slate-900 px-2 py-0.5 rounded-md">參考評分 ${h.rating}</span>',
+               "飯店評分標籤")
+    html = cut(html, r'6 大通路最低價 / 晚', '參考最低價 / 晚（示意）', "飯店最低價標題")
+    html, n = re.subn(r'<div class="p-4 sm:p-5">(\s*<div class="flex flex-wrap items-center justify-between gap-2 mb-3">\s*'
+                      r'<span class="text-xs font-extrabold t-text-muted uppercase tracking-wider">)6 大通路即時比價',
+                      lambda m: '<div class="p-4 sm:p-5">\n              <div data-live-hotel="${h.id}"></div>' + m.group(1) + '6 大通路參考價格（示意）',
+                      html, count=1)
+    if n != 1:
+        sys.exit("找不到要處理的區塊：飯店比價區塊")
+
     # 5. 本機 Tailwind
     if os.path.exists(os.path.join(ASSETS, "tailwind.js")):
         html = cut(html, r'<script src="https://cdn\.tailwindcss\.com[^"]*"></script>',
@@ -238,7 +275,8 @@ def main():
 
     # 6. App 樣式與 Android 橋接
     html = cut(html, r"</head>", APP_CSS + "</head>", "</head>")
-    html = cut(html, r"</body>", BRIDGE + "</body>", "</body>")
+    html = cut(html, r"</body>", BRIDGE + '  <script src="app-live.js"></script>\n</body>', "</body>")
+    shutil.copyfile(os.path.join(ROOT, "web", "app-live.js"), os.path.join(ASSETS, "app-live.js"))
 
     for leftover in ('aria-label="縮小字體"', 'aria-label="放大字體"', 'id="font-size-slider"',
                      'id="mobile-font-badge"', "<aside", 'id="mobile-theme-btn"'):
