@@ -21,6 +21,8 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
 /**
  * AsiaTrip Omni Hub — WebView 封裝。
  * 網頁放在 assets/index.html（由 scripts/prepare_web.py 從原始 .htm 產生）。
@@ -34,6 +36,8 @@ public class MainActivity extends Activity {
     private WebView webView;
     private FrameLayout root;
     private long lastBackPress = 0;
+    private boolean isDark = false;
+    private UpdateManager updater;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -66,10 +70,14 @@ public class MainActivity extends Activity {
             }
         });
 
+        updater = new UpdateManager(this);
+
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState);
         } else {
             webView.loadUrl(START_URL);
+            // 冷啟動時自動檢查 GitHub 是否有新版（可在「設定」關閉）
+            if (updater.isAutoUpdate()) root.postDelayed(() -> updater.check(false), 2500);
         }
     }
 
@@ -106,6 +114,7 @@ public class MainActivity extends Activity {
     /** 依網頁深淺主題同步系統列顏色與圖示明暗。 */
     @SuppressWarnings("deprecation")
     private void applySystemBars(boolean dark) {
+        isDark = dark;
         int color = dark ? COLOR_DARK : COLOR_LIGHT;
         root.setBackgroundColor(color);
         webView.setBackgroundColor(color);
@@ -129,10 +138,43 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** 對話框配色跟隨網頁深淺主題。 */
+    int dialogTheme() {
+        return isDark ? android.R.style.Theme_Material_Dialog_Alert
+                : android.R.style.Theme_Material_Light_Dialog_Alert;
+    }
+
+    /** 把更新狀態顯示在「設定」分頁。 */
+    void reportUpdateStatus(String msg) {
+        if (webView == null) return;
+        webView.evaluateJavascript(
+                "window.__onUpdateStatus && window.__onUpdateStatus(" + JSONObject.quote(msg) + ")", null);
+    }
+
     private class Bridge {
         @JavascriptInterface
         public void onTheme(String theme) {
             runOnUiThread(() -> applySystemBars("dark".equals(theme)));
+        }
+
+        @JavascriptInterface
+        public String getVersionName() {
+            return updater.currentName();
+        }
+
+        @JavascriptInterface
+        public boolean isAutoUpdate() {
+            return updater.isAutoUpdate();
+        }
+
+        @JavascriptInterface
+        public void setAutoUpdate(boolean enabled) {
+            updater.setAutoUpdate(enabled);
+        }
+
+        @JavascriptInterface
+        public void checkForUpdate() {
+            runOnUiThread(() -> updater.check(true));
         }
     }
 
@@ -174,6 +216,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         webView.onResume();
+        if (updater != null) updater.onResume();
     }
 
     @Override
