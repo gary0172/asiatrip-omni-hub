@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application'
+}
+
+// 簽章設定：若 GitHub Secrets 有提供金鑰就用正式簽章（之後可直接覆蓋安裝更新），
+// 否則退回 debug 簽章（每次 Actions 產生的簽章可能不同，更新時需先解除安裝）。
+def ksFile = System.getenv('SIGNING_KEYSTORE_PATH')
+def hasReleaseKey = ksFile != null && file(ksFile).exists()
+
+android {
+    namespace 'com.gary0172.asiatrip'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.gary0172.asiatrip'
+        minSdk 26
+        targetSdk 35
+        versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '1')
+        versionName "1.0.${System.getenv('VERSION_CODE') ?: '0'}"
+    }
+
+    signingConfigs {
+        if (hasReleaseKey) {
+            release {
+                storeFile file(ksFile)
+                storeType 'pkcs12'
+                storePassword System.getenv('SIGNING_STORE_PASSWORD')
+                keyAlias System.getenv('SIGNING_KEY_ALIAS')
+                keyPassword System.getenv('SIGNING_STORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig hasReleaseKey ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

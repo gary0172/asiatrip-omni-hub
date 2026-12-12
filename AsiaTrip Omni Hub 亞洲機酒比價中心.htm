@@ -1,0 +1,2288 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AsiaTrip Omni Hub 亞洲機酒比價中心</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '"Noto Sans TC"', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* =========================================================================
+       THEME VARIABLES: LIGHT MODE (:root) & DARK MODE ([data-theme="dark"])
+       ========================================================================= */
+    :root {
+      --bg-body: #f8fafc;
+      --bg-sidebar: #ffffff;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-input: #f8fafc;
+      --bg-hover: #f1f5f9;
+      --border-main: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent-soft-bg: #eef2ff;
+      --accent-soft-border: #c7d2fe;
+      --accent-soft-text: #4338ca;
+      --teal-soft-bg: #f0fdfa;
+      --teal-soft-border: #99f6e4;
+      --teal-soft-text: #0f766e;
+      --emerald-soft-bg: #ecfdf5;
+      --emerald-soft-border: #a7f3d0;
+      --emerald-soft-text: #047857;
+      --bar-default: #cbd5e1;
+      --bar-hover: #818cf8;
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --glass-header: rgba(255, 255, 255, 0.92);
+    }
+
+    [data-theme="dark"] {
+      --bg-body: #0b1120;
+      --bg-sidebar: #0f172a;
+      --bg-card: #1e293b;
+      --bg-subtle: #162032;
+      --bg-input: #0f172a;
+      --bg-hover: #273549;
+      --border-main: #334155;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent-soft-bg: rgba(99, 102, 241, 0.18);
+      --accent-soft-border: rgba(99, 102, 241, 0.4);
+      --accent-soft-text: #a5b4fc;
+      --teal-soft-bg: rgba(20, 184, 166, 0.16);
+      --teal-soft-border: rgba(20, 184, 166, 0.35);
+      --teal-soft-text: #5eead4;
+      --emerald-soft-bg: rgba(16, 185, 129, 0.16);
+      --emerald-soft-border: rgba(16, 185, 129, 0.38);
+      --emerald-soft-text: #6ee7b7;
+      --bar-default: #334155;
+      --bar-hover: #6366f1;
+      --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.32);
+      --glass-header: rgba(15, 23, 42, 0.92);
+    }
+
+    /* Root font-size in pt (default 12pt = 16px) for global rem scaling */
+    html {
+      font-size: 12pt;
+      transition: font-size 0.15s ease-out;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-primary);
+      transition: background-color 0.25s ease, color 0.25s ease;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+      overflow-wrap: break-word;
+    }
+
+    /* Semantic Theme Utility Classes */
+    .t-sidebar {
+      background-color: var(--bg-sidebar);
+      border-color: var(--border-main);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+    .t-card {
+      background-color: var(--bg-card);
+      border-color: var(--border-main);
+      box-shadow: var(--shadow-card);
+      transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .t-subtle {
+      background-color: var(--bg-subtle);
+      border-color: var(--border-main);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+    .t-input {
+      background-color: var(--bg-input);
+      border-color: var(--border-main);
+      color: var(--text-primary);
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+    .t-input:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+    }
+    .t-border { border-color: var(--border-main); }
+    .t-text-primary { color: var(--text-primary); }
+    .t-text-secondary { color: var(--text-secondary); }
+    .t-text-muted { color: var(--text-muted); }
+
+    .t-accent-soft {
+      background-color: var(--accent-soft-bg);
+      border-color: var(--accent-soft-border);
+      color: var(--accent-soft-text);
+    }
+    .t-teal-soft {
+      background-color: var(--teal-soft-bg);
+      border-color: var(--teal-soft-border);
+      color: var(--teal-soft-text);
+    }
+    .t-emerald-soft {
+      background-color: var(--emerald-soft-bg);
+      border-color: var(--emerald-soft-border);
+      color: var(--emerald-soft-text);
+    }
+    .t-glass {
+      background-color: var(--glass-header);
+      border-color: var(--border-main);
+    }
+    .t-nav-inactive {
+      color: var(--text-secondary);
+    }
+    .t-nav-inactive:hover {
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
+    }
+    .t-chip-inactive {
+      background-color: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-main);
+    }
+    .t-chip-inactive:hover {
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
+    }
+    .t-bar-default {
+      background-color: var(--bar-default);
+    }
+    .group:hover .t-bar-default {
+      background-color: var(--bar-hover);
+    }
+
+    /* Dark mode native date picker icon visibility */
+    [data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.85);
+    }
+
+    /* Hide scrollbar for horizontal chip lists */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Smooth fade transition for tabs */
+    .tab-panel { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Highlight pulse animation when return/checkout date is auto-adjusted */
+    .date-pulse {
+      animation: datePulse 0.9s ease-out;
+    }
+    @keyframes datePulse {
+      0% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.7); border-color: #6366f1; }
+      50% { box-shadow: 0 0 0 6px rgba(99, 102, 241, 0.18); border-color: #6366f1; }
+      100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-indigo-500/20 selection:text-indigo-500">
+
+  <!-- App Shell Container -->
+  <div class="min-h-screen flex flex-col md:flex-row">
+
+    <!-- ===================================================================== -->
+    <!-- DESKTOP LEFT SIDEBAR (Fixed 268px)                                    -->
+    <!-- ===================================================================== -->
+    <aside class="hidden md:flex md:flex-col md:w-[268px] shrink-0 t-sidebar border-r fixed inset-y-0 left-0 z-30 shadow-sm overflow-y-auto">
+      <!-- Brand Header -->
+      <div class="p-5 border-b t-border">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 via-indigo-500 to-teal-500 flex items-center justify-center text-white text-xl shadow-md shadow-indigo-500/25 shrink-0">
+            🌏
+          </div>
+          <div class="min-w-0">
+            <h1 class="font-extrabold text-lg tracking-tight t-text-primary leading-tight">AsiaTrip</h1>
+            <p class="text-xs font-semibold text-indigo-500 tracking-wide">OMNI HUB 亞洲機酒比價</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto" id="desktop-nav">
+        <button data-tab="flights" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all t-accent-soft border shadow-sm cursor-pointer">
+          <span class="text-lg">✈️</span>
+          <span>機票比價</span>
+          <span class="ml-auto text-[0.6875rem] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500 font-bold shrink-0">台日韓</span>
+        </button>
+        <button data-tab="hotels" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all t-nav-inactive cursor-pointer">
+          <span class="text-lg">🏨</span>
+          <span>飯店比價</span>
+          <span class="ml-auto text-[0.6875rem] px-2 py-0.5 rounded-full t-teal-soft border font-bold shrink-0">6大通路</span>
+        </button>
+        <button data-tab="budget" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all t-nav-inactive cursor-pointer">
+          <span class="text-lg">⭐</span>
+          <span>收藏與總預算</span>
+          <span id="sidebar-watchlist-badge" class="ml-auto text-xs font-bold px-2 py-0.5 rounded-full bg-rose-500 text-white hidden shrink-0">0</span>
+        </button>
+        <button data-tab="launcher" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all t-nav-inactive cursor-pointer">
+          <span class="text-lg">🚀</span>
+          <span>官網快速傳送門</span>
+        </button>
+      </nav>
+
+      <!-- Global Font Size Scaling Control (Directly ABOVE Theme Switcher) -->
+      <div class="px-4 pt-3 pb-2 border-t t-border">
+        <div class="flex items-center justify-between gap-1 mb-2 px-1">
+          <span class="text-[0.6875rem] font-bold t-text-muted uppercase tracking-wider">字體大小</span>
+          <div class="flex items-center gap-1.5">
+            <span id="sidebar-font-status" class="text-[0.6875rem] font-bold text-indigo-500">0pt (預設)</span>
+            <button id="font-reset-btn" onclick="setFontSize(0, true)" title="重設字體大小"
+              class="text-[0.625rem] font-bold px-1.5 py-0.5 rounded-md t-subtle border t-text-secondary hover:text-indigo-500 transition cursor-pointer hidden">
+              重設
+            </button>
+          </div>
+        </div>
+        <div class="p-2.5 rounded-2xl t-subtle border space-y-1.5">
+          <div class="flex items-center gap-2">
+            <button onclick="stepFontSize(-1)" aria-label="縮小字體"
+              class="w-7 h-7 rounded-lg t-card border text-xs font-extrabold t-text-secondary hover:text-indigo-500 flex items-center justify-center shrink-0 transition active:scale-95 cursor-pointer">
+              A-
+            </button>
+            <input type="range" id="font-size-slider" min="-6" max="6" step="1" value="0" aria-label="字體大小調整拉桿"
+              class="w-full accent-indigo-600 cursor-pointer" />
+            <button onclick="stepFontSize(1)" aria-label="放大字體"
+              class="w-7 h-7 rounded-lg t-card border text-sm font-extrabold t-text-secondary hover:text-indigo-500 flex items-center justify-center shrink-0 transition active:scale-95 cursor-pointer">
+              A+
+            </button>
+          </div>
+          <div class="flex items-center justify-between px-8 text-[0.625rem] font-semibold t-text-muted select-none">
+            <span>-6</span>
+            <span>0</span>
+            <span>+6</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dark / Light Theme Switcher (Directly BELOW Font Size Control) -->
+      <div class="px-4 pt-2 pb-1">
+        <div class="text-[0.6875rem] font-bold t-text-muted uppercase tracking-wider mb-2 px-1 flex items-center justify-between">
+          <span>外觀主題</span>
+          <span id="sidebar-theme-status" class="text-indigo-500 font-semibold">淺色模式</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl t-subtle border" role="group" aria-label="深淺主題切換">
+          <button id="theme-btn-light" onclick="setTheme('light')"
+            class="theme-seg-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer">
+            <span>☀️</span>
+            <span>淺色</span>
+          </button>
+          <button id="theme-btn-dark" onclick="setTheme('dark')"
+            class="theme-seg-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer">
+            <span>🌙</span>
+            <span>深色</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Compact Dark Accent Card -->
+      <div class="p-4 m-4 rounded-2xl bg-gradient-to-br from-slate-900 to-indigo-950 text-white border border-indigo-500/25 shadow-sm">
+        <div class="flex items-center gap-2 text-xs font-bold text-teal-300 mb-1">
+          <span>⚡</span>
+          <span>Omni Hub 直連模式</span>
+        </div>
+        <p class="text-[0.6875rem] text-slate-300 leading-relaxed">
+          整合台、日、韓 17 家航空與 6 大訂房通路，一鍵直達官網查詢即時票價與房價。
+        </p>
+      </div>
+    </aside>
+
+    <!-- ===================================================================== -->
+    <!-- MOBILE TOP HEADER                                                     -->
+    <!-- ===================================================================== -->
+    <header class="md:hidden sticky top-0 z-30 t-glass backdrop-blur-md border-b px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-teal-500 flex items-center justify-center text-white text-base shadow-sm shrink-0">
+          🌏
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-extrabold text-base t-text-primary leading-none truncate">AsiaTrip Omni Hub</h1>
+          <p class="text-[0.6875rem] font-medium text-indigo-500 mt-0.5 truncate">亞洲機酒比價中心</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Mobile Font Size Controls -->
+        <div class="flex items-center rounded-xl t-subtle border overflow-hidden">
+          <button onclick="stepFontSize(-1)" aria-label="縮小字體"
+            class="px-2 py-1.5 text-xs font-extrabold t-text-secondary active:bg-indigo-500/20">A-</button>
+          <button onclick="setFontSize(0, true)" id="mobile-font-badge" title="點擊重設字體"
+            class="px-1.5 py-1.5 text-[0.625rem] font-bold text-indigo-500 border-x t-border">0pt</button>
+          <button onclick="stepFontSize(1)" aria-label="放大字體"
+            class="px-2 py-1.5 text-xs font-extrabold t-text-secondary active:bg-indigo-500/20">A+</button>
+        </div>
+        <!-- Mobile Theme Toggle -->
+        <button onclick="toggleTheme()" id="mobile-theme-btn" aria-label="切換深淺主題"
+          class="w-9 h-9 rounded-xl t-subtle border flex items-center justify-center text-base transition active:scale-95">
+          🌙
+        </button>
+        <!-- Mobile Watchlist Shortcut -->
+        <button onclick="switchTab('budget')" class="relative px-2.5 py-1.5 rounded-xl t-accent-soft border text-xs font-bold flex items-center gap-1">
+          <span>⭐</span>
+          <span id="mobile-header-badge" class="bg-rose-500 text-white text-[0.625rem] px-1.5 rounded-full hidden">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- RIGHT MAIN WORKSPACE                                                  -->
+    <!-- ===================================================================== -->
+    <main class="flex-1 min-w-0 md:ml-[268px] pb-24 md:pb-12 overflow-y-auto">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: FLIGHT COMPARISON (機票比價 - 台日韓 17 家航空)     -->
+        <!-- ========================================================= -->
+        <section id="tab-flights" class="tab-panel space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-extrabold t-text-primary tracking-tight">✈️ 亞洲機票即時比價</h2>
+              <p class="text-sm t-text-muted mt-1">整合台灣、日本、韓國 17 家航空公司，支援國籍與傳統／廉航交叉篩選</p>
+            </div>
+            <div class="text-xs font-semibold t-teal-soft border px-3 py-1.5 rounded-full self-start sm:self-auto">
+              ⚡ 支援台日韓 17 家官網直連
+            </div>
+          </div>
+
+          <!-- Flight Search Card -->
+          <div class="t-card rounded-3xl border p-5 sm:p-6 space-y-5">
+            <!-- Trip Mode Switcher: Roundtrip vs One-Way -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b t-border">
+              <div class="inline-flex p-1 rounded-2xl t-subtle border self-start" role="group" aria-label="行程模式切換">
+                <button id="mode-btn-roundtrip" onclick="setTripMode('roundtrip')"
+                  class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer bg-indigo-600 text-white shadow-sm">
+                  ⇄ 來回（同航空）
+                </button>
+                <button id="mode-btn-oneway" onclick="setTripMode('oneway')"
+                  class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer t-text-secondary hover:t-text-primary">
+                  ➔ 單程（去／回分開查）
+                </button>
+              </div>
+              <p id="trip-mode-hint" class="text-xs font-medium t-text-muted">
+                同一家航空來回組合比價，方便快速鎖定最划算來回票
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
+              <!-- Origin -->
+              <div class="lg:col-span-3">
+                <label for="flight-from" class="block text-xs font-bold t-text-muted uppercase tracking-wider mb-1.5">出發地</label>
+                <select id="flight-from" class="t-input w-full rounded-xl border px-3.5 py-2.5 text-sm font-semibold outline-none">
+                  <option value="TPE" selected>台北桃園 (TPE)</option>
+                  <option value="TSA">台北松山 (TSA)</option>
+                  <option value="KHH">高雄小港 (KHH)</option>
+                  <option value="RMQ">台中清泉崗 (RMQ)</option>
+                </select>
+              </div>
+
+              <!-- Destination -->
+              <div class="lg:col-span-3">
+                <label for="flight-to" class="block text-xs font-bold t-text-muted uppercase tracking-wider mb-1.5">目的地</label>
+                <select id="flight-to" class="t-input w-full rounded-xl border px-3.5 py-2.5 text-sm font-semibold outline-none">
+                  <optgroup label="🇯🇵 日本（關東・關西・中部）">
+                    <option value="NRT">東京成田 (NRT)</option>
+                    <option value="HND">東京羽田 (HND)</option>
+                    <option value="KIX" selected>大阪關西 (KIX)</option>
+                    <option value="UKB">神戶 (UKB)</option>
+                    <option value="NGO">名古屋中部 (NGO)</option>
+                  </optgroup>
+                  <optgroup label="🇯🇵 日本（北海道・東北・北陸）">
+                    <option value="CTS">札幌新千歲 (CTS)</option>
+                    <option value="HKD">函館 (HKD)</option>
+                    <option value="AKJ">旭川 (AKJ)</option>
+                    <option value="SDJ">仙台 (SDJ)</option>
+                    <option value="HNA">花卷 (HNA)</option>
+                    <option value="KIJ">新潟 (KIJ)</option>
+                    <option value="KMQ">小松／金澤 (KMQ)</option>
+                  </optgroup>
+                  <optgroup label="🇯🇵 日本（中國・四國）">
+                    <option value="OKJ">岡山 (OKJ)</option>
+                    <option value="HIJ">廣島 (HIJ)</option>
+                    <option value="TAK">高松 (TAK)</option>
+                    <option value="MYJ">松山／愛媛 (MYJ)</option>
+                  </optgroup>
+                  <optgroup label="🇯🇵 日本（九州・沖繩）">
+                    <option value="FUK">福岡 (FUK)</option>
+                    <option value="KMJ">熊本 (KMJ)</option>
+                    <option value="KOJ">鹿兒島 (KOJ)</option>
+                    <option value="HSG">佐賀 (HSG)</option>
+                    <option value="OKA">沖繩那霸 (OKA)</option>
+                    <option value="ISG">石垣島 (ISG)</option>
+                  </optgroup>
+                  <optgroup label="🇰🇷 韓國">
+                    <option value="ICN">首爾仁川 (ICN)</option>
+                    <option value="GMP">首爾金浦 (GMP)</option>
+                    <option value="PUS">釜山金海 (PUS)</option>
+                    <option value="CJU">濟州國際 (CJU)</option>
+                    <option value="TAE">大邱 (TAE)</option>
+                  </optgroup>
+                  <optgroup label="🇹🇼 台灣國內線">
+                    <option value="KNH">金門 (KNH)</option>
+                    <option value="MZG">澎湖馬公 (MZG)</option>
+                    <option value="HUN">花蓮 (HUN)</option>
+                    <option value="TTT">台東 (TTT)</option>
+                  </optgroup>
+                  <optgroup label="🌏 其他亞洲熱門">
+                    <option value="BKK">曼谷素萬那普 (BKK)</option>
+                    <option value="CNX">清邁 (CNX)</option>
+                    <option value="SIN">新加坡樟宜 (SIN)</option>
+                    <option value="HKG">香港 (HKG)</option>
+                    <option value="HAN">河內 (HAN)</option>
+                    <option value="SGN">胡志明市 (SGN)</option>
+                    <option value="DAD">峴港 (DAD)</option>
+                  </optgroup>
+                </select>
+              </div>
+
+              <!-- Depart Date -->
+              <div class="lg:col-span-2">
+                <label for="flight-depart-date" class="block text-xs font-bold t-text-muted uppercase tracking-wider mb-1.5">去程日期</label>
+                <input type="date" id="flight-depart-date" class="t-input w-full rounded-xl border px-3 py-2.5 text-sm font-semibold outline-none" />
+              </div>
+
+              <!-- Return Date -->
+              <div class="lg:col-span-2">
+                <div class="flex items-center justify-between gap-1 mb-1.5">
+                  <label for="flight-return-date" class="block text-xs font-bold t-text-muted uppercase tracking-wider">回程日期</label>
+                  <span id="flight-duration-badge" class="text-[0.625rem] font-extrabold px-1.5 py-0.5 rounded-md t-accent-soft border whitespace-nowrap">📅 5 天 4 夜</span>
+                </div>
+                <input type="date" id="flight-return-date" class="t-input w-full rounded-xl border px-3 py-2.5 text-sm font-semibold outline-none" />
+              </div>
+
+              <!-- Cabin Class -->
+              <div class="lg:col-span-2">
+                <label for="flight-cabin" class="block text-xs font-bold t-text-muted uppercase tracking-wider mb-1.5">艙等</label>
+                <select id="flight-cabin" class="t-input w-full rounded-xl border px-3 py-2.5 text-sm font-semibold outline-none">
+                  <option value="ECONOMY" selected>經濟艙</option>
+                  <option value="PREMIUM">豪華經濟艙</option>
+                  <option value="BUSINESS">商務艙</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Cross-Filter Bar & Action Button -->
+            <div class="pt-4 border-t t-border space-y-3">
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <!-- Nationality Filter Pills -->
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 lg:pb-0">
+                  <span class="text-xs font-bold t-text-muted shrink-0">國籍：</span>
+                  <button data-nat="ALL" class="nat-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-sm transition cursor-pointer">全部</button>
+                  <button data-nat="TW" class="nat-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold t-chip-inactive transition cursor-pointer">🇹🇼 台灣籍</button>
+                  <button data-nat="JP" class="nat-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold t-chip-inactive transition cursor-pointer">🇯🇵 日本籍</button>
+                  <button data-nat="KR" class="nat-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold t-chip-inactive transition cursor-pointer">🇰🇷 韓國籍</button>
+                </div>
+
+                <!-- Sort & Search Button -->
+                <div class="flex flex-wrap items-center gap-2.5 self-end lg:self-auto">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-semibold t-text-muted">排序：</span>
+                    <select id="flight-sort" class="t-input rounded-xl border px-3 py-1.5 text-xs font-bold outline-none">
+                      <option value="price">最低價優先</option>
+                      <option value="duration">飛行時間最短</option>
+                      <option value="depart">起飛時間最早</option>
+                      <option value="airline">航空公司名稱</option>
+                    </select>
+                  </div>
+                  <button id="flight-search-btn" onclick="triggerFlightSearch()"
+                    class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-500/25 transition active:scale-95 cursor-pointer">
+                    🔍 立即比價
+                  </button>
+                </div>
+              </div>
+
+              <!-- Airline Type Filter Pills -->
+              <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                <span class="text-xs font-bold t-text-muted shrink-0">類型：</span>
+                <button data-type="ALL" class="type-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-teal-600 text-white shadow-sm transition cursor-pointer">全部類型</button>
+                <button data-type="FSC" class="type-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold t-chip-inactive transition cursor-pointer">🧳 傳統航空 (FSC)</button>
+                <button data-type="LCC" class="type-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold t-chip-inactive transition cursor-pointer">⚡ 廉價航空 (LCC)</button>
+              </div>
+
+              <!-- One-Way Direction View Switcher (Visible only in One-Way mode) -->
+              <div id="oneway-view-bar" class="hidden pt-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                <span class="text-xs font-bold t-text-muted shrink-0">檢視方向：</span>
+                <button data-owview="BOTH" class="owview-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-sm transition cursor-pointer">🔀 同時檢視去程＋回程</button>
+                <button data-owview="OUTBOUND" class="owview-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold t-chip-inactive transition cursor-pointer">🛫 僅看去程（去程日期）</button>
+                <button data-owview="INBOUND" class="owview-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold t-chip-inactive transition cursor-pointer">🛬 僅看回程（回程日期）</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive 7-Day Lowest Fare Trend Chart -->
+          <div class="t-card rounded-3xl border p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-sm font-extrabold t-text-primary flex items-center gap-2 flex-wrap">
+                  <span id="trend-chart-title">📊 未來 7 日最低來回票價趨勢</span>
+                  <span id="trend-route-label" class="text-xs font-bold px-2.5 py-0.5 rounded-full t-accent-soft border">TPE ⇄ KIX</span>
+                </h3>
+                <p id="trend-chart-subtitle" class="text-xs t-text-muted mt-0.5">點擊任一日期長條，即可切換該日預估票價</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <!-- One-Way Trend Direction Toggle -->
+                <div id="trend-dir-toggle" class="hidden inline-flex p-0.5 rounded-xl t-subtle border">
+                  <button id="trend-dir-outbound" onclick="setTrendDirection('OUTBOUND')"
+                    class="px-2.5 py-1 rounded-lg text-[0.6875rem] font-bold transition cursor-pointer bg-indigo-600 text-white">
+                    🛫 去程 7 日趨勢
+                  </button>
+                  <button id="trend-dir-inbound" onclick="setTrendDirection('INBOUND')"
+                    class="px-2.5 py-1 rounded-lg text-[0.6875rem] font-bold transition cursor-pointer t-text-muted">
+                    🛬 回程 7 日趨勢
+                  </button>
+                </div>
+                <div class="text-xs font-bold text-teal-500" id="trend-cheapest-hint">計算中...</div>
+              </div>
+            </div>
+            <div id="price-trend-chart" class="grid grid-cols-7 gap-2 sm:gap-3 items-end h-36 pt-4">
+              <!-- Bars rendered by JS -->
+            </div>
+          </div>
+
+          <!-- Flight Results List -->
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="text-sm font-bold t-text-secondary" id="flight-result-count">找到 0 筆航班</h3>
+                <span id="exclusive-route-badge" class="hidden text-[0.6875rem] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 border border-amber-500/30">
+                  ℹ️ 此航線目前為單一航空獨家直飛
+                </span>
+              </div>
+              <span id="flight-price-unit-hint" class="text-xs t-text-muted">價格為單人含稅來回預估 (TWD)</span>
+            </div>
+            <div id="flight-results-container" class="space-y-4">
+              <!-- Flight cards rendered by JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: HOTEL COMPARISON (飯店比價 - 6大通路)               -->
+        <!-- ========================================================= -->
+        <section id="tab-hotels" class="tab-panel hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-extrabold t-text-primary tracking-tight">🏨 亞洲飯店跨平台比價</h2>
+              <p class="text-sm t-text-muted mt-1">同卡片並列比較飯店官網、Agoda、Booking.com、Trip.com、易遊網與雄獅旅遊</p>
+            </div>
+            <div class="text-xs font-semibold t-accent-soft border px-3 py-1.5 rounded-full self-start sm:self-auto">
+              ✨ 自動標示 6 大通路最低價
+            </div>
+          </div>
+
+          <!-- Hotel Filter Bar -->
+          <div class="t-card rounded-3xl border p-5 sm:p-6 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
+              <!-- City -->
+              <div class="lg:col-span-3">
+                <label for="hotel-city" class="block text-xs font-bold t-text-muted uppercase tracking-wider mb-1.5">旅遊城市</label>
+                <select id="hotel-city" class="t-input w-full rounded-xl border px-3.5 py-2.5 text-sm font-semibold outline-none">
+                  <option value="ALL">🌏 全部城市 (54間)</option>
+                  <optgroup label="🇯🇵 日本">
+                    <option value="東京">東京 (5間)</option>
+                    <option value="大阪" selected>大阪 (5間)</option>
+                    <option value="京都">京都 (3間)</option>
+                    <option value="名古屋">名古屋 (4間)</option>
+                    <option value="札幌／函館">札幌／函館 (4間)</option>
+                    <option value="福岡">福岡 (4間)</option>
+                    <option value="沖繩">沖繩那霸／北谷 (4間)</option>
+                    <option value="仙台／東北">仙台／東北 (3間)</option>
+                    <option value="四國／中國">四國／中國 (3間)</option>
+                    <option value="九州其他">熊本／鹿兒島 (3間)</option>
+                    <option value="北陸">金澤／小松 (2間)</option>
+                  </optgroup>
+                  <optgroup label="🇰🇷 韓國">
+                    <option value="首爾">首爾 (4間)</option>
+                    <option value="釜山／濟州">釜山／濟州 (3間)</option>
+                  </optgroup>
+                  <optgroup label="🇹🇼 台灣">
+                    <option value="台灣">台北／高雄／台南／澎湖 (4間)</option>
+                  </optgroup>
+                  <optgroup label="🌏 其他亞洲">
+                    <option value="其他亞洲">曼谷／新加坡／香港 (3間)</option>
+                  </optgroup>
+                </select>
+              </div>
+
+              <!-- Keyword Search -->
+              <div class="lg:col-span-3">
+                <label for="hotel-search" class="block text-xs font-bold t-text-muted uppercase tracking-wider mb-1.5">關鍵字搜尋</label>
+                <input type="text" id="hotel-search" placeholder="搜尋飯店名、車站、溫泉、雙床..." class="t-input w-full rounded-xl border px-3.5 py-2.5 text-sm font-semibold outline-none" />
+              </div>
+
+              <!-- Check-in -->
+              <div class="lg:col-span-2">
+                <label for="hotel-checkin" class="block text-xs font-bold t-text-muted uppercase tracking-wider mb-1.5">入住日期</label>
+                <input type="date" id="hotel-checkin" class="t-input w-full rounded-xl border px-3 py-2.5 text-sm font-semibold outline-none" />
+              </div>
+
+              <!-- Check-out -->
+              <div class="lg:col-span-2">
+                <div class="flex items-center justify-between gap-1 mb-1.5">
+                  <label for="hotel-checkout" class="block text-xs font-bold t-text-muted uppercase tracking-wider">退房日期</label>
+                  <span id="hotel-nights-badge" class="text-[0.625rem] font-extrabold px-1.5 py-0.5 rounded-md t-teal-soft border whitespace-nowrap">🌙 4 晚</span>
+                </div>
+                <input type="date" id="hotel-checkout" class="t-input w-full rounded-xl border px-3 py-2.5 text-sm font-semibold outline-none" />
+              </div>
+
+              <!-- Sort -->
+              <div class="lg:col-span-2">
+                <label for="hotel-sort" class="block text-xs font-bold t-text-muted uppercase tracking-wider mb-1.5">排序方式</label>
+                <select id="hotel-sort" class="t-input w-full rounded-xl border px-3 py-2.5 text-sm font-semibold outline-none">
+                  <option value="price" selected>最低價優先</option>
+                  <option value="rating">Google 評分最高</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Hotel Category Filter Pills -->
+            <div class="pt-3 border-t t-border flex items-center gap-2 overflow-x-auto no-scrollbar">
+              <span class="text-xs font-bold t-text-muted shrink-0">住宿類型：</span>
+              <button data-hcat="ALL" class="hotel-cat-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-teal-600 text-white shadow-sm transition cursor-pointer">全部類型</button>
+              <button data-hcat="精品商旅" class="hotel-cat-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold t-chip-inactive transition cursor-pointer">🏢 精品商旅</button>
+              <button data-hcat="五星奢華" class="hotel-cat-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold t-chip-inactive transition cursor-pointer">👑 五星奢華</button>
+              <button data-hcat="溫泉泡湯" class="hotel-cat-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold t-chip-inactive transition cursor-pointer">♨️ 溫泉泡湯</button>
+              <button data-hcat="親子推薦" class="hotel-cat-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold t-chip-inactive transition cursor-pointer">👨‍👩‍👧‍👦 親子推薦</button>
+            </div>
+          </div>
+
+          <!-- Hotel Results -->
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold t-text-secondary" id="hotel-result-count">找到 0 間精選飯店</h3>
+              <span class="text-xs t-text-muted">價格為每晚含稅預估 (TWD)</span>
+            </div>
+            <div id="hotel-results-container" class="space-y-6">
+              <!-- Hotel cards rendered by JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: WATCHLIST & BUDGET CALCULATOR (收藏與總預算)        -->
+        <!-- ========================================================= -->
+        <section id="tab-budget" class="tab-panel hidden space-y-6">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold t-text-primary tracking-tight">⭐ 收藏清單與行程總預算</h2>
+            <p class="text-sm t-text-muted mt-1">搭配收藏的機票與飯店試算整趟旅程花費，並附亞洲 6 國旅遊匯率速算器</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Left: Saved Flights & Hotels -->
+            <div class="lg:col-span-7 space-y-5">
+              <div class="t-card rounded-3xl border p-5">
+                <div class="flex items-center justify-between mb-4">
+                  <h3 class="font-extrabold t-text-primary flex items-center gap-2">
+                    <span>✈️ 已收藏機票</span>
+                    <span id="saved-flights-count" class="text-xs px-2 py-0.5 rounded-full t-accent-soft border">0</span>
+                  </h3>
+                  <button onclick="switchTab('flights')" class="text-xs font-bold text-indigo-500 hover:underline cursor-pointer">+ 去找機票</button>
+                </div>
+                <div id="saved-flights-list" class="space-y-3"></div>
+              </div>
+
+              <div class="t-card rounded-3xl border p-5">
+                <div class="flex items-center justify-between mb-4">
+                  <h3 class="font-extrabold t-text-primary flex items-center gap-2">
+                    <span>🏨 已收藏飯店</span>
+                    <span id="saved-hotels-count" class="text-xs px-2 py-0.5 rounded-full t-teal-soft border">0</span>
+                  </h3>
+                  <button onclick="switchTab('hotels')" class="text-xs font-bold text-teal-500 hover:underline cursor-pointer">+ 去找飯店</button>
+                </div>
+                <div id="saved-hotels-list" class="space-y-3"></div>
+              </div>
+            </div>
+
+            <!-- Right: Budget Calculator & Currency Converter -->
+            <div class="lg:col-span-5 space-y-5">
+              <div class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 rounded-3xl shadow-lg p-6 text-white space-y-5">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-extrabold text-lg">💰 行程總預算試算</h3>
+                  <button onclick="clearWatchlist()" class="text-xs bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-lg transition cursor-pointer">清空清單</button>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3">
+                  <div class="bg-white/10 rounded-2xl p-3">
+                    <label for="calc-pax" class="block text-[0.6875rem] text-indigo-200 font-semibold mb-1">旅客人數</label>
+                    <input type="number" id="calc-pax" min="1" max="15" value="2" class="w-full bg-transparent text-lg font-extrabold text-white outline-none border-b border-white/30 focus:border-teal-300" />
+                  </div>
+                  <div class="bg-white/10 rounded-2xl p-3">
+                    <label for="calc-nights" class="block text-[0.6875rem] text-indigo-200 font-semibold mb-1">住宿晚數</label>
+                    <input type="number" id="calc-nights" min="1" max="30" value="4" class="w-full bg-transparent text-lg font-extrabold text-white outline-none border-b border-white/30 focus:border-teal-300" />
+                  </div>
+                  <div class="bg-white/10 rounded-2xl p-3">
+                    <label for="calc-rooms" class="block text-[0.6875rem] text-indigo-200 font-semibold mb-1">訂房間數</label>
+                    <input type="number" id="calc-rooms" min="1" max="10" value="1" class="w-full bg-transparent text-lg font-extrabold text-white outline-none border-b border-white/30 focus:border-teal-300" />
+                  </div>
+                </div>
+
+                <div class="space-y-2.5 text-sm border-t border-white/15 pt-4">
+                  <div class="flex justify-between text-indigo-100">
+                    <span>機票小計</span>
+                    <span id="calc-flight-subtotal" class="font-bold text-white">NT$ 0</span>
+                  </div>
+                  <div class="flex justify-between text-indigo-100">
+                    <span>住宿小計</span>
+                    <span id="calc-hotel-subtotal" class="font-bold text-white">NT$ 0</span>
+                  </div>
+                  <div class="flex justify-between items-baseline pt-3 border-t border-white/15">
+                    <span class="font-bold text-teal-300">預估總預算</span>
+                    <span id="calc-grand-total" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">NT$ 0</span>
+                  </div>
+                  <div class="flex justify-between text-xs text-indigo-200">
+                    <span>平均每人分攤</span>
+                    <span id="calc-per-person" class="font-bold text-teal-200">NT$ 0 / 人</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 6-Country Currency Converter -->
+              <div class="t-card rounded-3xl border p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-extrabold t-text-primary">💱 亞洲 6 國旅遊匯率速算器</h3>
+                  <span class="text-[0.6875rem] t-text-muted">參考匯率</span>
+                </div>
+                <div>
+                  <label for="currency-twd-input" class="block text-xs font-bold t-text-muted mb-1.5">輸入新台幣金額 (TWD)</label>
+                  <div class="relative">
+                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold t-text-muted">NT$</span>
+                    <input type="number" id="currency-twd-input" value="10000" min="0" step="100" class="t-input w-full pl-12 pr-4 py-2.5 rounded-xl border font-extrabold outline-none" />
+                  </div>
+                </div>
+                <div id="currency-grid" class="grid grid-cols-2 gap-2.5"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 4: OFFICIAL PORTALS (官網快速傳送門 - 4大區塊)         -->
+        <!-- ========================================================= -->
+        <section id="tab-launcher" class="tab-panel hidden space-y-8">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold t-text-primary tracking-tight">🚀 官網快速傳送門</h2>
+            <p class="text-sm t-text-muted mt-1">依台灣籍、日本籍、韓國籍航空與 6 大訂房通路分類整理，一鍵直達官網</p>
+          </div>
+
+          <div class="space-y-3">
+            <h3 class="text-base font-extrabold t-text-primary">🇹🇼 台灣籍航空 (6 家)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="launcher-airlines-tw"></div>
+          </div>
+
+          <div class="space-y-3">
+            <h3 class="text-base font-extrabold t-text-primary">🇯🇵 日本籍航空 (4 家)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="launcher-airlines-jp"></div>
+          </div>
+
+          <div class="space-y-3">
+            <h3 class="text-base font-extrabold t-text-primary">🇰🇷 韓國籍航空 (7 家)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="launcher-airlines-kr"></div>
+          </div>
+
+          <div class="space-y-3 pt-2">
+            <h3 class="text-base font-extrabold t-text-primary">🏨 訂房平台與旅行社 (6 大通路)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="launcher-hotels"></div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MOBILE BOTTOM NAVIGATION BAR                                          -->
+    <!-- ===================================================================== -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 t-glass backdrop-blur-md border-t px-2 py-1.5 flex items-center justify-around shadow-lg">
+      <button data-tab="flights" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-3 rounded-xl text-indigo-500 font-bold">
+        <span class="text-xl leading-none">✈️</span>
+        <span class="text-[0.6875rem] mt-1">機票比價</span>
+      </button>
+      <button data-tab="hotels" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-3 rounded-xl t-text-muted font-medium">
+        <span class="text-xl leading-none">🏨</span>
+        <span class="text-[0.6875rem] mt-1">飯店比價</span>
+      </button>
+      <button data-tab="budget" class="mobile-nav-btn relative flex flex-col items-center justify-center py-1 px-3 rounded-xl t-text-muted font-medium">
+        <span class="text-xl leading-none">⭐</span>
+        <span class="text-[0.6875rem] mt-1">收藏試算</span>
+        <span id="mobile-nav-badge" class="absolute top-0.5 right-2 bg-rose-500 text-white text-[0.5625rem] font-bold px-1.5 rounded-full hidden">0</span>
+      </button>
+      <button data-tab="launcher" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-3 rounded-xl t-text-muted font-medium">
+        <span class="text-xl leading-none">🚀</span>
+        <span class="text-[0.6875rem] mt-1">傳送門</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ======================================================================= -->
+  <!-- APPLICATION LOGIC                                                       -->
+  <!-- ======================================================================= -->
+  <script>
+    // =========================================================================
+    // 1. MASTER DATA: 17 AIRLINES, DESTINATIONS, HOTELS, PORTALS, CURRENCIES
+    // =========================================================================
+    const AIRLINES = {
+      // 台灣籍 (6 家)
+      BR: { code: 'BR', name: '長榮航空', enName: 'EVA Air', nat: 'TW', natLabel: '🇹🇼 台灣籍', type: 'FSC', typeLabel: '傳統航空', color: 'bg-emerald-600', baggage: '託運 23kg×1 + 手提 7kg + 機上餐飲', url: 'https://www.evaair.com/zh-tw/index.html', desc: '五星級傳統航空，日韓與東南亞航網綿密' },
+      CI: { code: 'CI', name: '中華航空', enName: 'China Airlines', nat: 'TW', natLabel: '🇹🇼 台灣籍', type: 'FSC', typeLabel: '傳統航空', color: 'bg-rose-600', baggage: '託運 23kg×1 + 手提 7kg + 機上餐飲', url: 'https://www.china-airlines.com/tw/zh', desc: '台灣旗艦航空，日韓熱門時段班次最多' },
+      JX: { code: 'JX', name: '星宇航空', enName: 'STARLUX', nat: 'TW', natLabel: '🇹🇼 台灣籍', type: 'FSC', typeLabel: '傳統航空', color: 'bg-amber-700', baggage: '託運 23kg×1 + 手提 7kg + 精品餐飲', url: 'https://www.starlux-airlines.com/zh-TW', desc: '精品航空代表，全機型配備新世代客艙' },
+      IT: { code: 'IT', name: '台灣虎航', enName: 'Tigerair Taiwan', nat: 'TW', natLabel: '🇹🇼 台灣籍', type: 'LCC', typeLabel: '廉價航空', color: 'bg-amber-500', baggage: '手提 10kg (託運行李需另購)', url: 'https://www.tigerairtw.com/zh-tw/', desc: '台灣平價航空，直飛日韓各大與二線城市' },
+      B7: { code: 'B7', name: '立榮航空', enName: 'UNI Air', nat: 'TW', natLabel: '🇹🇼 台灣籍', type: 'FSC', typeLabel: '傳統航空', color: 'bg-teal-600', baggage: '託運 10kg + 手提 7kg (國內線)', url: 'https://www.uniair.com.tw/', desc: '台灣國內線與金門、澎湖離島主力航空' },
+      AE: { code: 'AE', name: '華信航空', enName: 'Mandarin Airlines', nat: 'TW', natLabel: '🇹🇼 台灣籍', type: 'FSC', typeLabel: '傳統航空', color: 'bg-sky-600', baggage: '託運 10kg + 手提 7kg (國內線)', url: 'https://www.mandarin-airlines.com/', desc: '台灣離島金門、澎湖優質航班選擇' },
+
+      // 日本籍 (4 家)
+      JL: { code: 'JL', name: '日本航空', enName: 'Japan Airlines', nat: 'JP', natLabel: '🇯🇵 日本籍', type: 'FSC', typeLabel: '傳統航空', color: 'bg-red-600', baggage: '託運 23kg×2 + 手提 10kg + 日式餐飲', url: 'https://www.jal.co.jp/tw/zhtw/', desc: '日系五星傳統航空，提供 2 件 23kg 超大行李額度' },
+      NH: { code: 'NH', name: '全日空 ANA', enName: 'All Nippon Airways', nat: 'JP', natLabel: '🇯🇵 日本籍', type: 'FSC', typeLabel: '傳統航空', color: 'bg-blue-700', baggage: '託運 23kg×2 + 手提 10kg + 日式餐飲', url: 'https://www.ana.co.jp/zh/tw/', desc: '日本最大航空公司，服務細緻且行李額度大方' },
+      MM: { code: 'MM', name: '樂桃航空', enName: 'Peach Aviation', nat: 'JP', natLabel: '🇯🇵 日本籍', type: 'LCC', typeLabel: '廉價航空', color: 'bg-fuchsia-600', baggage: '手提 7kg (託運行李需另購)', url: 'https://www.flypeach.com/tw', desc: '人氣日系廉航，早去晚回與紅眼班次豐富' },
+      GK: { code: 'GK', name: '捷星日本', enName: 'Jetstar Japan', nat: 'JP', natLabel: '🇯🇵 日本籍', type: 'LCC', typeLabel: '廉價航空', color: 'bg-orange-500', baggage: '手提 7kg (託運行李需另購)', url: 'https://www.jetstar.com/tw/zh/home', desc: '高 CP 值日系廉航，直飛東京與大阪熱門選擇' },
+
+      // 韓國籍 (7 家)
+      KE: { code: 'KE', name: '大韓航空', enName: 'Korean Air', nat: 'KR', natLabel: '🇰🇷 韓國籍', type: 'FSC', typeLabel: '傳統航空', color: 'bg-sky-500', baggage: '託運 23kg×1 + 手提 10kg + 韓式機上餐', url: 'https://www.koreanair.com/tw/zh-hk', desc: '韓國旗艦五星航空，直飛首爾仁川與釜山' },
+      OZ: { code: 'OZ', name: '韓亞航空', enName: 'Asiana Airlines', nat: 'KR', natLabel: '🇰🇷 韓國籍', type: 'FSC', typeLabel: '傳統航空', color: 'bg-indigo-600', baggage: '託運 23kg×1 + 手提 10kg + 機上餐飲', url: 'https://flyasiana.com/C/TW/ZH/index', desc: '口碑優良韓系傳統航空，舒適直飛韓國' },
+      '7C': { code: '7C', name: '濟州航空', enName: 'Jeju Air', nat: 'KR', natLabel: '🇰🇷 韓國籍', type: 'LCC', typeLabel: '廉價航空', color: 'bg-orange-600', baggage: '手提 10kg (託運依票種加購)', url: 'https://www.jejuair.net/zh-tw/main/base/index.do', desc: '韓國最大廉價航空，促銷票價極具競爭力' },
+      TW: { code: 'TW', name: '德威航空', enName: 'T\'way Air', nat: 'KR', natLabel: '🇰🇷 韓國籍', type: 'LCC', typeLabel: '廉價航空', color: 'bg-red-500', baggage: '手提 10kg (部分票種含 15kg 託運)', url: 'https://www.twayair.com/app/main', desc: '台北直飛首爾、大邱與濟州熱門韓系廉航' },
+      LJ: { code: 'LJ', name: '真航空', enName: 'Jin Air', nat: 'KR', natLabel: '🇰🇷 韓國籍', type: 'LCC', typeLabel: '廉價航空', color: 'bg-lime-600', baggage: '託運 15kg + 手提 10kg (基本票即含)', url: 'https://www.jinair.com/booking/index', desc: '大韓航空旗下廉航，票價直接內含 15kg 託運' },
+      BX: { code: 'BX', name: '釜山航空', enName: 'Air Busan', nat: 'KR', natLabel: '🇰🇷 韓國籍', type: 'LCC', typeLabel: '廉價航空', color: 'bg-blue-600', baggage: '手提 10kg (託運依票種加購)', url: 'https://www.airbusan.com/content/individual/', desc: '直飛釜山金海機場首選，班次密集便利' },
+      ZE: { code: 'ZE', name: '易斯達航空', enName: 'Eastar Jet', nat: 'KR', natLabel: '🇰🇷 韓國籍', type: 'LCC', typeLabel: '廉價航空', color: 'bg-rose-500', baggage: '手提 10kg (託運行李需另購)', url: 'https://www.eastarjet.com/newstar/PGWHC00001', desc: '平價直飛首爾、濟州與清州等熱門城市' }
+    };
+
+    const NAT_BADGE_STYLE = {
+      TW: 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30',
+      JP: 'bg-rose-500/15 text-rose-600 border-rose-500/30',
+      KR: 'bg-sky-500/15 text-sky-600 border-sky-500/30'
+    };
+
+    const DEST_INFO = {
+      // 🇯🇵 日本（22 個機場）
+      NRT: { name: '東京成田', country: 'JP', domestic: false, basePrice: 12400, durationMin: 195, carriers: ['CI', 'BR', 'JX', 'IT', 'JL', 'NH', 'MM', 'GK'] },
+      HND: { name: '東京羽田', country: 'JP', domestic: false, basePrice: 13800, durationMin: 185, carriers: ['CI', 'BR', 'JL', 'NH', 'IT', 'MM'] },
+      KIX: { name: '大阪關西', country: 'JP', domestic: false, basePrice: 11600, durationMin: 165, carriers: ['CI', 'BR', 'JX', 'IT', 'JL', 'NH', 'MM', 'GK'] },
+      UKB: { name: '神戶', country: 'JP', domestic: false, basePrice: 12200, durationMin: 165, carriers: ['JX', 'BR', 'CI'] },
+      NGO: { name: '名古屋中部', country: 'JP', domestic: false, basePrice: 11000, durationMin: 170, carriers: ['CI', 'JX', 'IT', 'MM', 'JL'] },
+      CTS: { name: '札幌新千歲', country: 'JP', domestic: false, basePrice: 15600, durationMin: 235, carriers: ['CI', 'BR', 'JX', 'IT', 'JL', 'NH'] },
+      HKD: { name: '函館', country: 'JP', domestic: false, basePrice: 14800, durationMin: 225, carriers: ['JX', 'IT', 'BR'] },
+      AKJ: { name: '旭川', country: 'JP', domestic: false, basePrice: 15200, durationMin: 240, carriers: ['IT', 'BR'] },
+      SDJ: { name: '仙台', country: 'JP', domestic: false, basePrice: 13200, durationMin: 205, carriers: ['BR', 'JX', 'IT'] },
+      HNA: { name: '花卷', country: 'JP', domestic: false, basePrice: 11800, durationMin: 215, carriers: ['IT', 'CI'] },
+      KIJ: { name: '新潟', country: 'JP', domestic: false, basePrice: 11500, durationMin: 200, carriers: ['IT', 'CI'] },
+      KMQ: { name: '小松／金澤', country: 'JP', domestic: false, basePrice: 12800, durationMin: 180, carriers: ['BR', 'IT'] },
+      OKJ: { name: '岡山', country: 'JP', domestic: false, basePrice: 10500, durationMin: 155, carriers: ['IT', 'CI'] },
+      HIJ: { name: '廣島', country: 'JP', domestic: false, basePrice: 11200, durationMin: 150, carriers: ['CI', 'IT'] },
+      TAK: { name: '高松', country: 'JP', domestic: false, basePrice: 10800, durationMin: 155, carriers: ['CI', 'IT'] },
+      MYJ: { name: '松山／愛媛', country: 'JP', domestic: false, basePrice: 12000, durationMin: 150, carriers: ['BR'] },
+      FUK: { name: '福岡', country: 'JP', domestic: false, basePrice: 10200, durationMin: 145, carriers: ['CI', 'BR', 'JX', 'IT', 'JL', 'NH', 'MM'] },
+      KMJ: { name: '熊本', country: 'JP', domestic: false, basePrice: 11400, durationMin: 140, carriers: ['JX', 'CI'] },
+      KOJ: { name: '鹿兒島', country: 'JP', domestic: false, basePrice: 11600, durationMin: 130, carriers: ['CI', 'IT'] },
+      HSG: { name: '佐賀', country: 'JP', domestic: false, basePrice: 9800, durationMin: 140, carriers: ['IT'] },
+      OKA: { name: '沖繩那霸', country: 'JP', domestic: false, basePrice: 7600, durationMin: 90, carriers: ['CI', 'BR', 'JX', 'IT', 'MM', 'JL'] },
+      ISG: { name: '石垣島', country: 'JP', domestic: false, basePrice: 8200, durationMin: 65, carriers: ['CI', 'IT'] },
+      // 🇰🇷 韓國
+      ICN: { name: '首爾仁川', country: 'KR', domestic: false, basePrice: 9000, durationMin: 150, carriers: ['CI', 'BR', 'JX', 'IT', 'KE', 'OZ', '7C', 'TW', 'LJ', 'ZE'] },
+      GMP: { name: '首爾金浦', country: 'KR', domestic: false, basePrice: 10200, durationMin: 145, carriers: ['CI', 'BR', 'TW', 'ZE'] },
+      PUS: { name: '釜山金海', country: 'KR', domestic: false, basePrice: 8200, durationMin: 140, carriers: ['CI', 'IT', 'KE', '7C', 'BX', 'LJ'] },
+      CJU: { name: '濟州國際', country: 'KR', domestic: false, basePrice: 8600, durationMin: 130, carriers: ['IT', 'TW', 'ZE'] },
+      TAE: { name: '大邱', country: 'KR', domestic: false, basePrice: 7900, durationMin: 140, carriers: ['IT', 'TW', 'LJ'] },
+      // 🇹🇼 台灣國內線
+      KNH: { name: '金門', country: 'TW', domestic: true, basePrice: 4200, durationMin: 60, carriers: ['B7', 'AE'] },
+      MZG: { name: '澎湖馬公', country: 'TW', domestic: true, basePrice: 3800, durationMin: 50, carriers: ['B7', 'AE'] },
+      HUN: { name: '花蓮', country: 'TW', domestic: true, basePrice: 3400, durationMin: 45, carriers: ['B7'] },
+      TTT: { name: '台東', country: 'TW', domestic: true, basePrice: 4000, durationMin: 55, carriers: ['B7', 'AE'] },
+      // 🌏 其他亞洲熱門
+      BKK: { name: '曼谷素萬那普', country: 'ASIA', domestic: false, basePrice: 9600, durationMin: 225, carriers: ['CI', 'BR', 'JX', 'IT'] },
+      CNX: { name: '清邁', country: 'ASIA', domestic: false, basePrice: 10800, durationMin: 235, carriers: ['CI', 'BR', 'JX'] },
+      SIN: { name: '新加坡樟宜', country: 'ASIA', domestic: false, basePrice: 11200, durationMin: 275, carriers: ['CI', 'BR', 'JX'] },
+      HKG: { name: '香港', country: 'ASIA', domestic: false, basePrice: 6600, durationMin: 110, carriers: ['CI', 'BR', 'JX'] },
+      HAN: { name: '河內', country: 'ASIA', domestic: false, basePrice: 8500, durationMin: 175, carriers: ['CI', 'BR', 'JX'] },
+      SGN: { name: '胡志明市', country: 'ASIA', domestic: false, basePrice: 8800, durationMin: 205, carriers: ['CI', 'BR', 'JX'] },
+      DAD: { name: '峴港', country: 'ASIA', domestic: false, basePrice: 9200, durationMin: 170, carriers: ['CI', 'BR', 'JX', 'IT'] }
+    };
+
+    const CABIN_MULTIPLIER = {
+      ECONOMY: { label: '經濟艙', factor: 1.0 },
+      PREMIUM: { label: '豪華經濟艙', factor: 1.48 },
+      BUSINESS: { label: '商務艙', factor: 2.35 }
+    };
+
+    const HOTELS_DATA = [
+      // 🇯🇵 東京 (5間)
+      { id: 'h-tyo-1', city: '東京', category: '精品商旅', name: '新宿格拉斯麗飯店 (Hotel Gracery Shinjuku)', district: '新宿歌舞伎町 / 哥吉拉地標', stars: 4, rating: 4.4, gradient: 'from-rose-600 to-orange-500', icon: '🦖', highlights: ['近車站步行5分', '乾濕分離大浴缸', '雙床房熱門'], officialPerk: '官網會員贈限量哥吉拉小物', officialUrl: 'https://gracery.com/shinjuku/', prices: { official: 5600, agoda: 5380, booking: 5520, trip: 5450, eztravel: 5700, lion: 5850 } },
+      { id: 'h-tyo-2', city: '東京', category: '五星奢華', name: '三井花園飯店銀座普米爾 (Mitsui Garden Ginza Premier)', district: '銀座 / 新橋站步行4分', stars: 5, rating: 4.6, gradient: 'from-slate-800 to-indigo-900', icon: '🗼', highlights: ['東京鐵塔景觀浴缸', '高樓層絕美夜景', '義式精品早餐'], officialPerk: '會員折 5% + 延遲退房 1hr', officialUrl: 'https://www.gardenhotels.co.jp/ginza-premier/', prices: { official: 7200, agoda: 7480, booking: 7550, trip: 7350, eztravel: 7420, lion: 7600 } },
+      { id: 'h-tyo-3', city: '東京', category: '精品商旅', name: '相鐵 FRESA INN 東新宿站前', district: '東新宿站 B2 出口旁', stars: 3, rating: 4.3, gradient: 'from-sky-600 to-blue-700', icon: '🚇', highlights: ['近車站出口即達', '高 CP 值商旅', '免費備品自助吧'], officialPerk: '官網會員享現金回饋與提早入住', officialUrl: 'https://sotetsu-hotels.com/fresa-inn/higashishinjuku/', prices: { official: 3250, agoda: 3120, booking: 3280, trip: 3190, eztravel: 3350, lion: 3420 } },
+      { id: 'h-tyo-4', city: '東京', category: '溫泉泡湯', name: 'Dormy Inn 上野御徒町', district: '上野／阿美橫丁步行3分', stars: 4, rating: 4.5, gradient: 'from-amber-600 to-orange-700', icon: '♨️', highlights: ['頂樓天然溫泉大浴場', '免費夜鳴拉麵', '泡湯後免費冰棒'], officialPerk: '官網訂房贈迎賓飲品與溫泉套組', officialUrl: 'https://dormy-hotels.com/dormyinn/hotels/ueno/', prices: { official: 4600, agoda: 4450, booking: 4580, trip: 4490, eztravel: 4680, lion: 4750 } },
+      { id: 'h-tyo-5', city: '東京', category: '親子推薦', name: 'OMO3 淺草 by 星野集團', district: '淺草寺步行 1 分鐘', stars: 4, rating: 4.6, gradient: 'from-teal-600 to-emerald-700', icon: '🏮', highlights: ['晴空塔與淺草寺雙景', '親子友善設計', '24H 美食自助站'], officialPerk: '星野官網早鳥 60 天前享 85 折', officialUrl: 'https://hoshinoresorts.com/zh_tw/hotels/omo3asakusa/', prices: { official: 4900, agoda: 5150, booking: 5200, trip: 5050, eztravel: 5180, lion: 5250 } },
+
+      // 🇯🇵 大阪 (5間)
+      { id: 'h-osa-1', city: '大阪', category: '精品商旅', name: '大阪十字飯店 (Cross Hotel Osaka)', district: '道頓堀 / 心齋橋核心區', stars: 4, rating: 4.5, gradient: 'from-indigo-600 to-purple-600', icon: '🏙️', highlights: ['步行3分到跑跑人', '乾濕分離大浴缸', '雙床房寬敞'], officialPerk: '會員折 5% + 延遲退房 1hr', officialUrl: 'https://www.crosshotel.com/osaka/', prices: { official: 5400, agoda: 5150, booking: 5320, trip: 5200, eztravel: 5480, lion: 5550 } },
+      { id: 'h-osa-2', city: '大阪', category: '精品商旅', name: '大阪難波東方飯店 (Namba Oriental Hotel)', district: '難波千日前商店街正中央', stars: 4, rating: 4.4, gradient: 'from-rose-600 to-pink-700', icon: '🛍️', highlights: ['下樓即藥妝美食街', '近車站機場直達', '免費住客交誼廳'], officialPerk: '官網含免費點心飲品吧', officialUrl: 'https://www.nambaorientalhotel.co.jp/', prices: { official: 4650, agoda: 4480, booking: 4600, trip: 4520, eztravel: 4700, lion: 4780 } },
+      { id: 'h-osa-3', city: '大阪', category: '親子推薦', name: '大阪南海輝盛庭國際公寓 (Fraser Residence)', district: '南海難波站步行 3 分鐘', stars: 4, rating: 4.6, gradient: 'from-emerald-600 to-teal-700', icon: '🏡', highlights: ['附完整廚房與洗脫烘', '親子家庭首選', '寬敞客廳空間'], officialPerk: '官網連住 3 晚享 9 折優惠', officialUrl: 'https://www.frasershospitality.com/en/japan/osaka/fraser-residence-nankai-osaka/', prices: { official: 6400, agoda: 6650, booking: 6720, trip: 6520, eztravel: 6600, lion: 6780 } },
+      { id: 'h-osa-4', city: '大阪', category: '五星奢華', name: '格蘭比亞大阪飯店 (Hotel Granvia Osaka)', district: 'JR 大阪車站直結', stars: 4, rating: 4.4, gradient: 'from-teal-600 to-cyan-700', icon: '🚆', highlights: ['近車站梅田交通樞紐', '百貨商場林立', '高樓層商務套房'], officialPerk: '會員享升等優先權', officialUrl: 'https://www.granvia-osaka.jp/', prices: { official: 4950, agoda: 4820, booking: 4990, trip: 4780, eztravel: 5050, lion: 5120 } },
+      { id: 'h-osa-5', city: '大阪', category: '溫泉泡湯', name: 'Dormy Inn PREMIUM 難波', district: '日本橋站 / 道頓堀步行5分', stars: 4, rating: 4.5, gradient: 'from-amber-600 to-red-700', icon: '♨️', highlights: ['天然溫泉夕霧之湯', '免費夜鳴拉麵', '近黑門市場'], officialPerk: '官網會員贈迎賓飲料', officialUrl: 'https://dormy-hotels.com/dormyinn/hotels/nanba/', prices: { official: 4750, agoda: 4590, booking: 4720, trip: 4630, eztravel: 4820, lion: 4900 } },
+
+      // 🇯🇵 京都 (3間)
+      { id: 'h-kyo-1', city: '京都', category: '溫泉泡湯', name: '三井花園飯店京都新町別邸', district: '烏丸四條 / 錦市場步行7分', stars: 4, rating: 4.6, gradient: 'from-amber-700 to-stone-800', icon: '🎋', highlights: ['京町家美學建築', '碳酸泉大浴場', '日式精緻早餐'], officialPerk: '官網會員折 5% + 免費寄放行李', officialUrl: 'https://www.gardenhotels.co.jp/kyoto-shinmachi/', prices: { official: 5300, agoda: 5120, booking: 5250, trip: 5180, eztravel: 5400, lion: 5480 } },
+      { id: 'h-kyo-2', city: '京都', category: '精品商旅', name: '京都十字飯店 (Cross Hotel Kyoto)', district: '河原町 / 先斗町旁', stars: 4, rating: 4.6, gradient: 'from-indigo-700 to-slate-800', icon: '⛩️', highlights: ['木質和風現代房', '乾濕分離大浴缸', '近鴨川與商店街'], officialPerk: '會員享延遲退房 1hr', officialUrl: 'https://www.crosshotel.com/kyoto/', prices: { official: 5100, agoda: 4920, booking: 5050, trip: 4980, eztravel: 5180, lion: 5250 } },
+      { id: 'h-kyo-3', city: '京都', category: '溫泉泡湯', name: 'Dormy Inn PREMIUM 京都站前', district: 'JR 京都車站步行 3 分鐘', stars: 4, rating: 4.5, gradient: 'from-orange-600 to-amber-700', icon: '♨️', highlights: ['近車站交通無敵', '天然溫泉花螢之湯', '免費拉麵與冰棒'], officialPerk: '官網訂房含免費迎賓飲品', officialUrl: 'https://dormy-hotels.com/dormyinn/hotels/kyoto/', prices: { official: 4550, agoda: 4390, booking: 4520, trip: 4450, eztravel: 4620, lion: 4700 } },
+
+      // 🇯🇵 名古屋 (4間)
+      { id: 'h-ngo-1', city: '名古屋', category: '親子推薦', name: '変なホテルプレミア 名古屋伏見駅前', district: '伏見站步行 1 分鐘', stars: 4, rating: 4.4, gradient: 'from-violet-600 to-indigo-700', icon: '🤖', highlights: ['恐龍機器人櫃檯超吸睛', '近車站親子推薦', '附電子衣櫥'], officialPerk: '官網訂房贈兒童專屬備品組', officialUrl: 'https://www.hennnahotel.com/nagoya-fushimi/', prices: { official: 3150, agoda: 2980, booking: 3100, trip: 3050, eztravel: 3220, lion: 3300 } },
+      { id: 'h-ngo-2', city: '名古屋', category: '五星奢華', name: '名古屋 JR 門樓酒店 (JR Gate Tower Hotel)', district: 'JR 名古屋車站直結', stars: 5, rating: 4.6, gradient: 'from-slate-800 to-blue-900', icon: '🚄', highlights: ['近車站新幹線直結', '高樓層市景雙床房', '星巴克高空露台'], officialPerk: '官網含人氣自助早餐優惠', officialUrl: 'https://www.associa.com/ngh/', prices: { official: 5900, agoda: 6150, booking: 6220, trip: 6020, eztravel: 6100, lion: 6280 } },
+      { id: 'h-ngo-3', city: '名古屋', category: '溫泉泡湯', name: '三井花園飯店名古屋普米爾', district: '名古屋車站步行 5 分鐘', stars: 4, rating: 4.5, gradient: 'from-indigo-600 to-cyan-700', icon: '♨️', highlights: ['18樓高空景觀大浴場', '高質感輕奢商旅', '鰻魚飯特色早餐'], officialPerk: '會員折 5% + 免費延遲退房', officialUrl: 'https://www.gardenhotels.co.jp/nagoya-premier/', prices: { official: 4600, agoda: 4420, booking: 4550, trip: 4480, eztravel: 4680, lion: 4750 } },
+      { id: 'h-ngo-4', city: '名古屋', category: '精品商旅', name: '大和魯內飯店名古屋太閣通口', district: '名古屋站太閣通口步行4分', stars: 4, rating: 4.4, gradient: 'from-amber-600 to-orange-600', icon: '🏢', highlights: ['近車站 BIC CAMERA 旁', '乾濕分離浴室', '房間寬敞舒適'], officialPerk: '官網會員折 5%', officialUrl: 'https://www.daiwaroynet.jp/nagoya-taikodoriguchi/', prices: { official: 3450, agoda: 3290, booking: 3400, trip: 3350, eztravel: 3520, lion: 3600 } },
+
+      // 🇯🇵 札幌／函館 (4間)
+      { id: 'h-spk-1', city: '札幌／函館', category: '五星奢華', name: '札幌格蘭大飯店 (Sapporo Grand Hotel)', district: '札幌地下街直結 / 大通公園旁', stars: 5, rating: 4.5, gradient: 'from-blue-800 to-slate-900', icon: '❄️', highlights: ['北海道經典五星名宿', '地下通道不怕下雪', '豐盛北海道早餐'], officialPerk: '官網專案含雙人免費早餐', officialUrl: 'https://grand1934.com/', prices: { official: 4900, agoda: 4750, booking: 4880, trip: 4800, eztravel: 4980, lion: 5100 } },
+      { id: 'h-spk-2', city: '札幌／函館', category: '溫泉泡湯', name: 'Dormy Inn PREMIUM 札幌', district: '狸小路 6 丁目商店街旁', stars: 4, rating: 4.5, gradient: 'from-teal-600 to-cyan-800', icon: '♨️', highlights: ['溫泉石狩之湯', '超人氣鮭魚卵海鮮丼早餐', '免費夜鳴拉麵'], officialPerk: '官網贈迎賓飲料與泡湯小點', officialUrl: 'https://dormy-hotels.com/dormyinn/hotels/sapporo/', prices: { official: 4650, agoda: 4480, booking: 4620, trip: 4520, eztravel: 4720, lion: 4800 } },
+      { id: 'h-spk-3', city: '札幌／函館', category: '溫泉泡湯', name: 'La Vista 函館灣 (La Vista Hakodate Bay)', district: '金森紅磚倉庫旁', stars: 4, rating: 4.6, gradient: 'from-rose-700 to-amber-700', icon: '🦀', highlights: ['全日本票選第一海鮮早餐', '頂樓海景天然溫泉', '歐風復古設計'], officialPerk: '官網會員贈函館夜景折扣券', officialUrl: 'https://dormy-hotels.com/resort/hotels/la_hakodate/', prices: { official: 5800, agoda: 5620, booking: 5750, trip: 5680, eztravel: 5900, lion: 6050 } },
+      { id: 'h-spk-4', city: '札幌／函館', category: '溫泉泡湯', name: '函館世紀濱海飯店 (Century Marina Hakodate)', district: '函館朝市旁 / JR站步行5分', stars: 4, rating: 4.7, gradient: 'from-sky-600 to-indigo-800', icon: '🚢', highlights: ['頂樓無邊際海景溫泉', '150種以上豪華早餐', '枕頭自助選擇吧'], officialPerk: '官網含氣泡酒無限暢飲早餐', officialUrl: 'https://www.centurymarina.com/', prices: { official: 6100, agoda: 6280, booking: 6350, trip: 6190, eztravel: 6300, lion: 6450 } },
+
+      // 🇯🇵 福岡 (4間)
+      { id: 'h-fuk-1', city: '福岡', category: '精品商旅', name: '博多綠色飯店一號館 (Hakata Green Hotel No.1)', district: 'JR 博多站筑紫口步行 1 分鐘', stars: 3, rating: 4.3, gradient: 'from-emerald-600 to-green-700', icon: '🚆', highlights: ['近車站1分鐘神位置', '13:00提早入住12:00退房', '高 CP 值雙床房'], officialPerk: '官網獨家享 23 小時超長入住', officialUrl: 'https://www.hakata-green.co.jp/hakatagreen1/', prices: { official: 3200, agoda: 3080, booking: 3180, trip: 3120, eztravel: 3280, lion: 3350 } },
+      { id: 'h-fuk-2', city: '福岡', category: '溫泉泡湯', name: '三井花園飯店福岡祇園', district: '博多站步行 7 分 / 運河城旁', stars: 4, rating: 4.6, gradient: 'from-indigo-600 to-purple-700', icon: '♨️', highlights: ['頂樓露天人工溫泉浴場', '博多風格質感客房', '明太子豐盛早餐'], officialPerk: '會員折 5% + 免費寄放行李', officialUrl: 'https://www.gardenhotels.co.jp/fukuoka-gion/', prices: { official: 4750, agoda: 4580, booking: 4700, trip: 4620, eztravel: 4820, lion: 4900 } },
+      { id: 'h-fuk-3', city: '福岡', category: '精品商旅', name: 'JR 九州飯店 Blossom 博多中央', district: 'JR 博多站博多口步行 2 分鐘', stars: 4, rating: 4.5, gradient: 'from-rose-600 to-red-700', icon: '🌸', highlights: ['近車站交通超便利', '九州工藝美學房型', '寬敞舒適雙床'], officialPerk: '官網會員享延遲退房優惠', officialUrl: 'https://www.jrk-hotels.co.jp/Hakatachuo/', prices: { official: 4500, agoda: 4350, booking: 4480, trip: 4400, eztravel: 4580, lion: 4650 } },
+      { id: 'h-fuk-4', city: '福岡', category: '精品商旅', name: '大和魯內飯店博多冷泉 (Daiwa Roynet)', district: '祇園站步行 3 分鐘', stars: 4, rating: 4.5, gradient: 'from-sky-600 to-indigo-700', icon: '🍜', highlights: ['2019開幕設備新穎', '全房型乾濕分離浴缸', '近櫛田神社與屋台'], officialPerk: '官網訂房折 5%', officialUrl: 'https://www.daiwaroynet.jp/hakatareisen/', prices: { official: 3750, agoda: 3620, booking: 3720, trip: 3680, eztravel: 3820, lion: 3900 } },
+
+      // 🇯🇵 沖繩那霸／北谷 (4間)
+      { id: 'h-oka-1', city: '沖繩', category: '精品商旅', name: '沖繩那霸國際通琉球獵戶座飯店', district: '牧志站步行 3 分 / 國際通上', stars: 4, rating: 4.5, gradient: 'from-amber-500 to-orange-600', icon: '🍺', highlights: ['入住贈 Orion 生啤酒', '近輕軌與國際通', '房間寬敞舒適'], officialPerk: '官網訂房加贈迎賓生啤券', officialUrl: 'https://www.orionhotel.co.jp/naha/', prices: { official: 4400, agoda: 4250, booking: 4380, trip: 4300, eztravel: 4480, lion: 4550 } },
+      { id: 'h-oka-2', city: '沖繩', category: '親子推薦', name: 'La\'Gent Hotel Okinawa Chatan', district: '北谷美國村步行 5 分鐘', stars: 4, rating: 4.5, gradient: 'from-cyan-500 to-blue-600', icon: '🏖️', highlights: ['高 CP 值美式渡假風', '免費接駁車到海灘', '親子家庭房推薦'], officialPerk: '官網含免費停車與延遲退房', officialUrl: 'https://lagent.jp/chatan/', prices: { official: 3650, agoda: 3480, booking: 3600, trip: 3550, eztravel: 3720, lion: 3800 } },
+      { id: 'h-oka-3', city: '沖繩', category: '五星奢華', name: '沖繩嘉新酒店 (Hotel Collective)', district: '國際通正中央', stars: 5, rating: 4.6, gradient: 'from-teal-500 to-emerald-600', icon: '🌺', highlights: ['台灣集團中文無礙', '大浴場與戶外泳池', '房間超大 30㎡+'], officialPerk: '官網會員折 5% 含大浴場', officialUrl: 'https://hotelcollective.jp/', prices: { official: 5900, agoda: 6150, booking: 6200, trip: 6050, eztravel: 5850, lion: 5980 } },
+      { id: 'h-oka-4', city: '沖繩', category: '親子推薦', name: 'Vessel Hotel Campana Okinawa', district: '美國村日落海灘正前方', stars: 4, rating: 4.6, gradient: 'from-sky-500 to-indigo-600', icon: '🌅', highlights: ['18歲以下不佔床免費', '頂樓海景大浴場與泳池', '下樓即沙灘與美國村'], officialPerk: '官網親子專案贈冰棒與迎賓飲', officialUrl: 'https://www.vessel-hotel.jp/campana/okinawa/', prices: { official: 5200, agoda: 5050, booking: 5180, trip: 5100, eztravel: 5280, lion: 5350 } },
+
+      // 🇯🇵 仙台／東北 (3間)
+      { id: 'h-sdj-1', city: '仙台／東北', category: '五星奢華', name: '仙台大都會飯店 (Hotel Metropolitan Sendai)', district: 'JR 仙台車站西口直結', stars: 4, rating: 4.5, gradient: 'from-emerald-700 to-teal-800', icon: '🚄', highlights: ['近車站新幹線直結', '東館新穎高質感', '牛舌與東北特色早餐'], officialPerk: 'JR 會員享延遲退房 1hr', officialUrl: 'https://sendai.metropolitan.jp/', prices: { official: 4200, agoda: 4050, booking: 4180, trip: 4100, eztravel: 4280, lion: 4350 } },
+      { id: 'h-sdj-2', city: '仙台／東北', category: '溫泉泡湯', name: 'Dormy Inn 仙台駅前', district: 'JR 仙台站步行 4 分鐘', stars: 3, rating: 4.4, gradient: 'from-amber-600 to-orange-700', icon: '♨️', highlights: ['天然溫泉萩之湯', '免費夜鳴拉麵', '近車站與朝市'], officialPerk: '官網訂房含免費迎賓飲品', officialUrl: 'https://dormy-hotels.com/dormyinn/hotels/sendaiekimae/', prices: { official: 3350, agoda: 3190, booking: 3300, trip: 3250, eztravel: 3420, lion: 3500 } },
+      { id: 'h-sdj-3', city: '仙台／東北', category: '精品商旅', name: '大和魯內飯店仙台西口', district: 'JR 仙台站西口步行 4 分鐘', stars: 4, rating: 4.5, gradient: 'from-indigo-600 to-blue-700', icon: '🏢', highlights: ['2022全新開幕', '全房型乾濕分離浴室', '近商店街與美食'], officialPerk: '官網會員折 5%', officialUrl: 'https://www.daiwaroynet.jp/sendai-nishiguchi/', prices: { official: 3600, agoda: 3450, booking: 3580, trip: 3500, eztravel: 3680, lion: 3750 } },
+
+      // 🇯🇵 四國／中國 (3間)
+      { id: 'h-shikoku-1', city: '四國／中國', category: '精品商旅', name: '大和魯內飯店松山 (Daiwa Roynet Matsuyama)', district: '愛媛大街道站步行 1 分鐘', stars: 4, rating: 4.5, gradient: 'from-orange-500 to-amber-600', icon: '🍊', highlights: ['近松山城與道後溫泉電車', '乾濕分離新穎客房', '愛媛蜜柑特色早餐'], officialPerk: '官網會員折 5% + 延遲退房', officialUrl: 'https://www.daiwaroynet.jp/matsuyama/', prices: { official: 3100, agoda: 2950, booking: 3080, trip: 3000, eztravel: 3180, lion: 3250 } },
+      { id: 'h-shikoku-2', city: '四國／中國', category: '五星奢華', name: 'JR 克雷緬特高松飯店 (JR Hotel Clement Takamatsu)', district: 'JR 高松站 & 高松港步行 1 分鐘', stars: 4, rating: 4.4, gradient: 'from-sky-600 to-cyan-700', icon: '⛴️', highlights: ['跳島直島／小豆島首選', '瀨戶內海無敵海景房', '近車站與機場巴士站'], officialPerk: '官網享海景房優先升等', officialUrl: 'https://www.jrclement.co.jp/takamatsu/', prices: { official: 3850, agoda: 3690, booking: 3800, trip: 3750, eztravel: 3920, lion: 4000 } },
+      { id: 'h-shikoku-3', city: '四國／中國', category: '溫泉泡湯', name: '三井花園飯店岡山 (Mitsui Garden Okayama)', district: 'JR 岡山站步行 2 分鐘', stars: 4, rating: 4.4, gradient: 'from-pink-600 to-rose-700', icon: '🍑', highlights: ['近車站與 AEON MALL', '頂樓花園景觀大浴場', '倉敷美觀轉乘超方便'], officialPerk: '會員折 5% + 免費寄放行李', officialUrl: 'https://www.gardenhotels.co.jp/okayama/', prices: { official: 3300, agoda: 3150, booking: 3280, trip: 3200, eztravel: 3380, lion: 3450 } },
+
+      // 🇯🇵 九州其他：熊本／鹿兒島 (3間)
+      { id: 'h-kyushu-1', city: '九州其他', category: '親子推薦', name: '三井花園飯店熊本 (Mitsui Garden Kumamoto)', district: '熊本辛島町站步行 5 分鐘', stars: 4, rating: 4.4, gradient: 'from-red-600 to-slate-800', icon: '🐻', highlights: ['超人氣熊本熊主題房', '近熊本城與上下通商圈', '熊本鄉土料理早餐'], officialPerk: '官網預訂熊本熊房贈限定周邊', officialUrl: 'https://www.gardenhotels.co.jp/kumamoto/', prices: { official: 3400, agoda: 3250, booking: 3380, trip: 3300, eztravel: 3480, lion: 3550 } },
+      { id: 'h-kyushu-2', city: '九州其他', category: '溫泉泡湯', name: 'Dormy Inn 熊本 (天然溫泉六花之湯)', district: '櫻町巴士總站步行 2 分鐘', stars: 4, rating: 4.5, gradient: 'from-amber-600 to-red-700', icon: '♨️', highlights: ['頂樓天然溫泉露天風呂', '免費拉麵與泡湯冰棒', '機場巴士直達超方便'], officialPerk: '官網訂房贈迎賓飲料', officialUrl: 'https://dormy-hotels.com/dormyinn/hotels/kumamoto/', prices: { official: 3650, agoda: 3490, booking: 3600, trip: 3550, eztravel: 3720, lion: 3800 } },
+      { id: 'h-kyushu-3', city: '九州其他', category: '溫泉泡湯', name: '鹿兒島城山飯店 (SHIROYAMA HOTEL kagoshima)', district: '城山高地 / 眺望櫻島火山', stars: 5, rating: 4.7, gradient: 'from-slate-800 to-emerald-900', icon: '🌋', highlights: ['正對櫻島火山展望露天溫泉', '九州頂級人氣早餐', '免費市區接駁巴士'], officialPerk: '官網含溫泉與雙人豪華早餐', officialUrl: 'https://www.shiroyama-g.co.jp/', prices: { official: 5900, agoda: 6150, booking: 6250, trip: 6020, eztravel: 6100, lion: 6280 } },
+
+      // 🇯🇵 北陸：金澤／小松 (2間)
+      { id: 'h-hoku-1', city: '北陸', category: '溫泉泡湯', name: '三井花園飯店金澤 (Mitsui Garden Kanazawa)', district: '近江町市場步行 3 分鐘', stars: 4, rating: 4.6, gradient: 'from-amber-700 to-yellow-800', icon: '✨', highlights: ['頂樓眺望金澤城大浴場', '金箔工藝美學設計', '近兼六園與東茶屋街'], officialPerk: '會員折 5% + 延遲退房 1hr', officialUrl: 'https://www.gardenhotels.co.jp/kanazawa/', prices: { official: 4100, agoda: 3920, booking: 4050, trip: 3980, eztravel: 4180, lion: 4250 } },
+      { id: 'h-hoku-2', city: '北陸', category: '溫泉泡湯', name: 'Dormy Inn 金澤 (天然溫泉加賀之湧泉)', district: 'JR 金澤車站東口步行 2 分鐘', stars: 4, rating: 4.5, gradient: 'from-teal-700 to-slate-800', icon: '♨️', highlights: ['近車站交通超便利', '自家源泉天然溫泉', '免費夜鳴拉麵'], officialPerk: '官網訂房贈迎賓飲品', officialUrl: 'https://dormy-hotels.com/dormyinn/hotels/kanazawa/', prices: { official: 3750, agoda: 3580, booking: 3700, trip: 3650, eztravel: 3820, lion: 3900 } },
+
+      // 🇰🇷 首爾 (4間)
+      { id: 'h-sel-1', city: '首爾', category: '精品商旅', name: '明洞 L7 樂天飯店 (L7 Myeongdong by LOTTE)', district: '明洞站 9 號出口旁', stars: 4, rating: 4.5, gradient: 'from-amber-500 to-rose-500', icon: '🛍️', highlights: ['下樓即明洞夜市', '頂樓足浴景觀酒吧', '機場巴士直達'], officialPerk: '樂天會員延遲退房至 13:00', officialUrl: 'https://www.lottehotel.com/myeongdong-l7/en.html', prices: { official: 4650, agoda: 4480, booking: 4620, trip: 4550, eztravel: 4720, lion: 4800 } },
+      { id: 'h-sel-2', city: '首爾', category: '精品商旅', name: '首爾明洞索拉利亞西鐵飯店 (Solaria Nishitetsu)', district: '明洞核心商圈 M Plaza 樓上', stars: 4, rating: 4.5, gradient: 'from-indigo-600 to-blue-700', icon: '🇰🇷', highlights: ['日系細緻服務與浴缸', '購物提袋上樓超方便', '雙床房熱門'], officialPerk: '官網會員折 5%', officialUrl: 'https://nnr-h.com/solaria/seoul/', prices: { official: 4800, agoda: 4620, booking: 4750, trip: 4680, eztravel: 4880, lion: 4950 } },
+      { id: 'h-sel-3', city: '首爾', category: '精品商旅', name: '格萊德麻浦飯店 (GLAD Mapo)', district: '孔德站 9 號出口直結', stars: 4, rating: 4.5, gradient: 'from-slate-700 to-indigo-800', icon: '🚇', highlights: ['機場快線 AREX 直達', '4 條地鐵線交會超方便', '時尚簡約高 CP 值'], officialPerk: '官網預訂贈美式咖啡券', officialUrl: 'https://www.glad-hotels.com/mapo/index.do', prices: { official: 3850, agoda: 3680, booking: 3800, trip: 3720, eztravel: 3920, lion: 4000 } },
+      { id: 'h-sel-4', city: '首爾', category: '親子推薦', name: '首爾東大門諾富特大使酒店 (Novotel Ambassador)', district: '東大門歷史文化公園站步行4分', stars: 5, rating: 4.5, gradient: 'from-teal-600 to-cyan-800', icon: '🏊', highlights: ['頂樓無邊際泳池與室內池', '附設兒童遊戲室親子推薦', '近東大門批發商圈'], officialPerk: '雅高會員折 5% + 迎賓飲品', officialUrl: 'https://all.accor.com/hotel/A5U6/index.zh.shtml', prices: { official: 5600, agoda: 5380, booking: 5520, trip: 5450, eztravel: 5680, lion: 5800 } },
+
+      // 🇰🇷 釜山／濟州 (3間)
+      { id: 'h-pus-1', city: '釜山／濟州', category: '精品商旅', name: '釜山索拉利亞西鐵飯店 (Solaria Nishitetsu Busan)', district: '西面商圈核心步行 5 分鐘', stars: 4, rating: 4.5, gradient: 'from-blue-600 to-indigo-700', icon: '🏙️', highlights: ['西面美食購物一級戰區', '附設大浴場與三溫暖', '日系品質乾淨舒適'], officialPerk: '官網會員折 5%', officialUrl: 'https://nnr-h.com/solaria/busan/', prices: { official: 3500, agoda: 3350, booking: 3480, trip: 3400, eztravel: 3580, lion: 3650 } },
+      { id: 'h-pus-2', city: '釜山／濟州', category: '親子推薦', name: '海雲台 LCT 公寓酒店 (LCT Residence)', district: '海雲台沙灘正前方地標', stars: 5, rating: 4.6, gradient: 'from-cyan-600 to-blue-800', icon: '🌊', highlights: ['超廣角無敵海景陽台', '大坪數多房型親子首選', '樓下即 X the SKY 觀景台'], officialPerk: '官網連住 2 晚享 9 折', officialUrl: 'https://www.lctresidence.com/', prices: { official: 6800, agoda: 6550, booking: 6700, trip: 6620, eztravel: 6880, lion: 7050 } },
+      { id: 'h-pus-3', city: '釜山／濟州', category: '五星奢華', name: '濟州君悅酒店 (Grand Hyatt Jeju)', district: '濟州市中心 / 機場車程 10 分', stars: 5, rating: 4.6, gradient: 'from-amber-700 to-slate-900', icon: '👑', highlights: ['全韓國最大全套房五星飯店', '8樓戶外溫水無邊際泳池', '14間世界美食餐廳'], officialPerk: '凱悅會員享升等與延遲退房', officialUrl: 'https://www.hyatt.com/grand-hyatt/zh-HK/cjugh-grand-hyatt-jeju', prices: { official: 7200, agoda: 6950, booking: 7120, trip: 7020, eztravel: 7280, lion: 7450 } },
+
+      // 🇹🇼 台灣 (4間)
+      { id: 'h-tw-1', city: '台灣', category: '五星奢華', name: '台北晶華酒店 (Regent Taipei)', district: '台北中山商圈核心', stars: 5, rating: 4.6, gradient: 'from-rose-700 to-amber-700', icon: '👑', highlights: ['栢麗廳頂級人氣早餐', '頂樓露天溫水泳池', '捷運中山站步行5分'], officialPerk: '官網專案含早餐與迎賓禮', officialUrl: 'https://www.regenttaiwan.com/', prices: { official: 6800, agoda: 7050, booking: 7120, trip: 6950, eztravel: 6750, lion: 6900 } },
+      { id: 'h-tw-2', city: '台灣', category: '五星奢華', name: '高雄洲際酒店 (InterContinental Kaohsiung)', district: '高雄亞洲新灣區 / 三多商圈', stars: 5, rating: 4.7, gradient: 'from-blue-700 to-indigo-900', icon: '⚓', highlights: ['智能語音奢華客房', '港灣絕美高空夜景', '室內恆溫泳池與三溫暖'], officialPerk: 'IHG 官網含早餐 + 延遲退房', officialUrl: 'https://ickaohsiung.com/', prices: { official: 5800, agoda: 6080, booking: 6150, trip: 5950, eztravel: 5750, lion: 5890 } },
+      { id: 'h-tw-3', city: '台灣', category: '親子推薦', name: '台南晶英酒店 (Silks Place Tainan)', district: '台南中西區 / 新光三越旁', stars: 5, rating: 4.6, gradient: 'from-amber-600 to-orange-800', icon: '🏮', highlights: ['府城儒風五星名宿', '超人氣小學堂親子遊戲區', '露天泳池與府城早餐'], officialPerk: '官網專案贈牛肉湯早餐券', officialUrl: 'https://tainan.silksplace.com/tw/', prices: { official: 5600, agoda: 5850, booking: 5920, trip: 5720, eztravel: 5550, lion: 5680 } },
+      { id: 'h-tw-4', city: '台灣', category: '親子推薦', name: '澎湖福朋喜來登酒店 (Four Points Penghu)', district: '澎湖馬公第三漁港旁', stars: 5, rating: 4.5, gradient: 'from-sky-500 to-teal-700', icon: '🏝️', highlights: ['澎湖唯一國際連鎖五星', '無邊際海景泳池', '免費機場接駁與親子設施'], officialPerk: '萬豪官網含免費機場接送', officialUrl: 'https://www.fourpoints-penghu.com/', prices: { official: 5400, agoda: 5650, booking: 5720, trip: 5520, eztravel: 5350, lion: 5480 } },
+
+      // 🌏 其他亞洲：曼谷／新加坡／香港 (3間)
+      { id: 'h-asia-1', city: '其他亞洲', category: '五星奢華', name: '曼谷素坤逸卡爾頓酒店 (Carlton Hotel Bangkok)', district: '曼谷 BTS Asok / Phrom Phong', stars: 5, rating: 4.7, gradient: 'from-purple-600 to-rose-600', icon: '🌴', highlights: ['高評價新穎五星飯店', '無邊際泳池與高空酒吧', '步行 5 分到 Terminal 21'], officialPerk: '官網直訂贈高空酒吧迎賓調酒', officialUrl: 'https://www.carltonhotel.co.th/', prices: { official: 4600, agoda: 4380, booking: 4520, trip: 4450, eztravel: 4680, lion: 4800 } },
+      { id: 'h-asia-2', city: '其他亞洲', category: '五星奢華', name: '新加坡濱海灣金沙酒店 (Marina Bay Sands)', district: '新加坡濱海灣核心地標', stars: 5, rating: 4.7, gradient: 'from-slate-800 to-amber-800', icon: '💎', highlights: ['世界知名 57 樓無邊際泳池', '直通金沙購物商城', '一生必住頂級地標'], officialPerk: '官網含空中花園觀景台門票', officialUrl: 'https://hk.marinabaysands.com/', prices: { official: 16800, agoda: 17200, booking: 17400, trip: 16950, eztravel: 17100, lion: 17500 } },
+      { id: 'h-asia-3', city: '其他亞洲', category: '精品商旅', name: '香港尖沙咀帝樂文娜公館 (The Luxe Manor)', district: '香港尖沙咀金巴利道', stars: 4, rating: 4.4, gradient: 'from-fuchsia-700 to-indigo-900', icon: '🎭', highlights: ['超現實主義歐風精品飯店', '近尖沙咀地鐵站與維港', '特色北歐主題酒吧'], officialPerk: '官網會員享房價 9 折與迎賓禮', officialUrl: 'https://www.theluxemanor.com/zh-hant/', prices: { official: 5100, agoda: 4880, booking: 5020, trip: 4950, eztravel: 5180, lion: 5280 } }
+    ];
+
+    const HOTEL_SOURCES = [
+      { key: 'official', label: '🏨 飯店官網', badgeClass: 'text-indigo-500', buildUrl: (h) => h.officialUrl || `https://www.google.com/travel/hotels?q=${encodeURIComponent(h.name + ' 官網')}` },
+      { key: 'agoda', label: '🔵 Agoda', badgeClass: 'text-blue-500', buildUrl: (h) => `https://www.agoda.com/zh-tw/search?text=${encodeURIComponent(h.name)}` },
+      { key: 'booking', label: '🔷 Booking.com', badgeClass: 'text-sky-500', buildUrl: (h) => `https://www.booking.com/searchresults.zh-tw.html?ss=${encodeURIComponent(h.name)}` },
+      { key: 'trip', label: '✈️ Trip.com', badgeClass: 'text-cyan-500', buildUrl: (h) => `https://tw.trip.com/hotels/list?keyword=${encodeURIComponent(h.name)}` },
+      { key: 'eztravel', label: '🟠 易遊網', badgeClass: 'text-orange-500', buildUrl: (h) => `https://hotel.eztravel.com.tw/domestic/list?keyword=${encodeURIComponent(h.city + ' ' + h.name)}` },
+      { key: 'lion', label: '🔴 雄獅旅遊', badgeClass: 'text-rose-500', buildUrl: (h) => `https://hotel.liontravel.com/search?keyword=${encodeURIComponent(h.city)}` }
+    ];
+
+    const LAUNCHER_HOTELS = [
+      { name: 'Google Hotels (飯店官網比價)', desc: '一鍵比對各大連鎖與獨立飯店官網即時房價', icon: '🏨', url: 'https://www.google.com/travel/hotels' },
+      { name: 'Agoda', desc: '亞洲房源最齊全、早鳥與隱藏版折扣豐富', icon: '🔵', url: 'https://www.agoda.com/zh-tw/' },
+      { name: 'Booking.com', desc: '免費取消彈性高、Genius 會員分級優惠', icon: '🔷', url: 'https://www.booking.com/index.zh-tw.html' },
+      { name: 'Trip.com', desc: '中文客服即時、機票飯店聯訂更划算', icon: '✈️', url: 'https://tw.trip.com/' },
+      { name: '易遊網 ezTravel', desc: '台灣在地訂房、國旅與日韓精選優惠首選', icon: '🟠', url: 'https://www.eztravel.com.tw/' },
+      { name: '雄獅旅遊 Lion Travel', desc: '台灣知名旅行社、多元自由行與訂房專案', icon: '🔴', url: 'https://www.liontravel.com/' }
+    ];
+
+    const CURRENCIES = [
+      { code: 'JPY', name: '日圓', flag: '🇯🇵', rateFromTWD: 4.75 },
+      { code: 'KRW', name: '韓元', flag: '🇰🇷', rateFromTWD: 43.2 },
+      { code: 'THB', name: '泰銖', flag: '🇹🇭', rateFromTWD: 1.08 },
+      { code: 'SGD', name: '新幣', flag: '🇸🇬', rateFromTWD: 0.042 },
+      { code: 'HKD', name: '港幣', flag: '🇭🇰', rateFromTWD: 0.245 },
+      { code: 'VND', name: '越南盾', flag: '🇻🇳', rateFromTWD: 785 }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE, THEME & GLOBAL FONT SIZE MANAGEMENT
+    // =========================================================================
+    const state = {
+      theme: 'light',
+      fontSizeOffset: 0,
+      activeTab: 'flights',
+      tripMode: 'roundtrip',        // 'roundtrip' | 'oneway'
+      onewayView: 'BOTH',           // 'BOTH' | 'OUTBOUND' | 'INBOUND'
+      trendDirection: 'OUTBOUND',   // 'OUTBOUND' | 'INBOUND' (used in oneway mode)
+      natFilter: 'ALL',
+      typeFilter: 'ALL',
+      hotelCatFilter: 'ALL',
+      selectedDateOffset: 0,
+      flightTripDays: 4,
+      hotelNights: 4,
+      watchlist: { flights: [], hotels: [] }
+    };
+
+    // Runtime cache for rendered flight items (safe lookup by id)
+    let renderedFlightsMap = {};
+
+    function setTripMode(mode) {
+      state.tripMode = mode === 'oneway' ? 'oneway' : 'roundtrip';
+      state.selectedDateOffset = 0;
+
+      const rtBtn = document.getElementById('mode-btn-roundtrip');
+      const owBtn = document.getElementById('mode-btn-oneway');
+      const hintEl = document.getElementById('trip-mode-hint');
+      const owBar = document.getElementById('oneway-view-bar');
+      const trendDirToggle = document.getElementById('trend-dir-toggle');
+
+      if (state.tripMode === 'roundtrip') {
+        rtBtn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer bg-indigo-600 text-white shadow-sm';
+        owBtn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer t-text-secondary hover:t-text-primary';
+        if (hintEl) hintEl.textContent = '同一家航空來回組合比價，方便快速鎖定最划算來回票';
+        if (owBar) owBar.classList.add('hidden');
+        if (trendDirToggle) trendDirToggle.classList.add('hidden');
+      } else {
+        rtBtn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer t-text-secondary hover:t-text-primary';
+        owBtn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer bg-indigo-600 text-white shadow-sm';
+        if (hintEl) hintEl.textContent = '依去程與回程日期分開列出單程機票，自由混搭不同航空公司！';
+        if (owBar) owBar.classList.remove('hidden');
+        if (trendDirToggle) trendDirToggle.classList.remove('hidden');
+      }
+
+      renderPriceTrendChart();
+      renderFlights();
+    }
+
+    function setTrendDirection(dir) {
+      state.trendDirection = dir === 'INBOUND' ? 'INBOUND' : 'OUTBOUND';
+      const outBtn = document.getElementById('trend-dir-outbound');
+      const inBtn = document.getElementById('trend-dir-inbound');
+      if (outBtn && inBtn) {
+        if (state.trendDirection === 'OUTBOUND') {
+          outBtn.className = 'px-2.5 py-1 rounded-lg text-[0.6875rem] font-bold transition cursor-pointer bg-indigo-600 text-white';
+          inBtn.className = 'px-2.5 py-1 rounded-lg text-[0.6875rem] font-bold transition cursor-pointer t-text-muted';
+        } else {
+          outBtn.className = 'px-2.5 py-1 rounded-lg text-[0.6875rem] font-bold transition cursor-pointer t-text-muted';
+          inBtn.className = 'px-2.5 py-1 rounded-lg text-[0.6875rem] font-bold transition cursor-pointer bg-teal-600 text-white';
+        }
+      }
+      renderPriceTrendChart();
+    }
+
+    function applyTheme(theme) {
+      const validTheme = theme === 'dark' ? 'dark' : 'light';
+      state.theme = validTheme;
+      document.documentElement.setAttribute('data-theme', validTheme);
+      try { localStorage.setItem('asiatrip-theme', validTheme); } catch (e) {}
+
+      const statusEl = document.getElementById('sidebar-theme-status');
+      if (statusEl) statusEl.textContent = validTheme === 'dark' ? '深色模式' : '淺色模式';
+
+      const mobileBtn = document.getElementById('mobile-theme-btn');
+      if (mobileBtn) mobileBtn.textContent = validTheme === 'dark' ? '☀️' : '🌙';
+
+      const lightBtn = document.getElementById('theme-btn-light');
+      const darkBtn = document.getElementById('theme-btn-dark');
+      if (lightBtn && darkBtn) {
+        if (validTheme === 'light') {
+          lightBtn.className = 'theme-seg-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer bg-white text-indigo-600 shadow-sm';
+          darkBtn.className = 'theme-seg-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer t-text-muted hover:t-text-primary';
+        } else {
+          lightBtn.className = 'theme-seg-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer t-text-muted hover:t-text-primary';
+          darkBtn.className = 'theme-seg-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer bg-indigo-600 text-white shadow-sm';
+        }
+      }
+    }
+
+    function setTheme(theme) {
+      applyTheme(theme);
+      showToast(theme === 'dark' ? '已切換至深色模式 🌙' : '已切換至淺色模式 ☀️');
+    }
+
+    function toggleTheme() {
+      setTheme(state.theme === 'dark' ? 'light' : 'dark');
+    }
+
+    function applyFontSize(offset) {
+      const clamped = Math.max(-6, Math.min(6, Math.round(Number(offset) || 0)));
+      state.fontSizeOffset = clamped;
+      // Base root font-size is 12pt (16px); scales globally from 6pt (-6pt) to 18pt (+6pt)
+      document.documentElement.style.fontSize = `${12 + clamped}pt`;
+      try { localStorage.setItem('asiatrip-font-offset', String(clamped)); } catch (e) {}
+
+      const slider = document.getElementById('font-size-slider');
+      if (slider) slider.value = clamped;
+
+      const labelText = clamped === 0 ? '0pt (預設)' : `${clamped > 0 ? '+' : ''}${clamped}pt`;
+      const shortText = clamped === 0 ? '0pt' : `${clamped > 0 ? '+' : ''}${clamped}pt`;
+
+      const statusEl = document.getElementById('sidebar-font-status');
+      if (statusEl) statusEl.textContent = labelText;
+
+      const mobileBadge = document.getElementById('mobile-font-badge');
+      if (mobileBadge) mobileBadge.textContent = shortText;
+
+      const resetBtn = document.getElementById('font-reset-btn');
+      if (resetBtn) resetBtn.classList.toggle('hidden', clamped === 0);
+    }
+
+    function setFontSize(offset, notify = false) {
+      applyFontSize(offset);
+      if (notify) {
+        const text = state.fontSizeOffset === 0
+          ? '已重設為預設字體大小 (0pt)'
+          : `字體大小已調整為 ${state.fontSizeOffset > 0 ? '+' : ''}${state.fontSizeOffset}pt`;
+        showToast(text);
+      }
+    }
+
+    function stepFontSize(delta) {
+      const next = Math.max(-6, Math.min(6, state.fontSizeOffset + delta));
+      if (next !== state.fontSizeOffset) applyFontSize(next);
+    }
+
+    // =========================================================================
+    // 3. UTILITIES
+    // =========================================================================
+    function formatTWD(num) { return 'NT$ ' + Math.round(num).toLocaleString('zh-TW'); }
+    function formatDuration(mins) {
+      const h = Math.floor(mins / 60), m = mins % 60;
+      return `${h}小時${m > 0 ? ' ' + m + '分' : ''}`;
+    }
+    function addDays(dateStr, days) {
+      const d = new Date(dateStr + 'T00:00:00');
+      d.setDate(d.getDate() + days);
+      return d.toISOString().split('T')[0];
+    }
+    function diffDays(startStr, endStr) {
+      if (!startStr || !endStr) return 0;
+      const s = new Date(startStr + 'T00:00:00');
+      const e = new Date(endStr + 'T00:00:00');
+      return Math.round((e - s) / (1000 * 60 * 60 * 24));
+    }
+    function pulseInput(el) {
+      if (!el) return;
+      el.classList.remove('date-pulse');
+      void el.offsetWidth;
+      el.classList.add('date-pulse');
+    }
+    function updateFlightDurationBadge() {
+      const departVal = document.getElementById('flight-depart-date').value;
+      const retVal = document.getElementById('flight-return-date').value;
+      const badge = document.getElementById('flight-duration-badge');
+      if (!badge || !departVal || !retVal) return;
+      const nights = Math.max(0, diffDays(departVal, retVal));
+      badge.textContent = nights === 0 ? '📅 當日來回' : `📅 ${nights + 1} 天 ${nights} 夜`;
+    }
+    function syncFlightDates(changedField, silent = false) {
+      const departEl = document.getElementById('flight-depart-date');
+      const retEl = document.getElementById('flight-return-date');
+      if (!departEl || !retEl) return;
+
+      const todayStr = new Date().toISOString().split('T')[0];
+      departEl.min = todayStr;
+      if (departEl.value && departEl.value < todayStr) {
+        departEl.value = todayStr;
+      }
+
+      const departVal = departEl.value || todayStr;
+      retEl.min = departVal;
+
+      if (changedField === 'depart') {
+        if (!retEl.value || retEl.value <= departVal) {
+          const span = Math.max(1, state.flightTripDays || 4);
+          retEl.value = addDays(departVal, span);
+          pulseInput(retEl);
+          if (!silent) showToast(`回程日期已自動調整為 ${retEl.value}（${span + 1} 天 ${span} 夜）📅`);
+        } else {
+          state.flightTripDays = Math.max(1, diffDays(departVal, retEl.value));
+        }
+      } else if (changedField === 'return') {
+        if (!retEl.value || retEl.value < departVal) {
+          const span = Math.max(1, state.flightTripDays || 4);
+          retEl.value = addDays(departVal, span);
+          pulseInput(retEl);
+          if (!silent) showToast(`回程日期不可早於去程，已自動校正為 ${retEl.value} 📅`);
+        } else {
+          state.flightTripDays = Math.max(1, diffDays(departVal, retEl.value));
+        }
+      }
+      updateFlightDurationBadge();
+    }
+    function updateHotelNightsBadge(syncBudget = false) {
+      const inVal = document.getElementById('hotel-checkin').value;
+      const outVal = document.getElementById('hotel-checkout').value;
+      const badge = document.getElementById('hotel-nights-badge');
+      if (!badge || !inVal || !outVal) return;
+      const nights = Math.max(1, diffDays(inVal, outVal));
+      badge.textContent = `🌙 ${nights} 晚`;
+      if (syncBudget) {
+        const calcNightsEl = document.getElementById('calc-nights');
+        if (calcNightsEl) {
+          calcNightsEl.value = nights;
+          recalcBudget();
+        }
+      }
+    }
+    function syncHotelDates(changedField, silent = false) {
+      const inEl = document.getElementById('hotel-checkin');
+      const outEl = document.getElementById('hotel-checkout');
+      if (!inEl || !outEl) return;
+
+      const todayStr = new Date().toISOString().split('T')[0];
+      inEl.min = todayStr;
+      if (inEl.value && inEl.value < todayStr) {
+        inEl.value = todayStr;
+      }
+
+      const inVal = inEl.value || todayStr;
+      const minOut = addDays(inVal, 1);
+      outEl.min = minOut;
+
+      if (changedField === 'checkin') {
+        if (!outEl.value || outEl.value <= inVal) {
+          const span = Math.max(1, state.hotelNights || 4);
+          outEl.value = addDays(inVal, span);
+          pulseInput(outEl);
+          if (!silent) showToast(`退房日期已自動調整為 ${outEl.value}（${span} 晚）🏨`);
+        } else {
+          state.hotelNights = Math.max(1, diffDays(inVal, outEl.value));
+        }
+      } else if (changedField === 'checkout') {
+        if (!outEl.value || outEl.value <= inVal) {
+          outEl.value = minOut;
+          state.hotelNights = 1;
+          pulseInput(outEl);
+          if (!silent) showToast(`退房日期須晚於入住日，已自動調整為 ${minOut} 🏨`);
+        } else {
+          state.hotelNights = Math.max(1, diffDays(inVal, outEl.value));
+        }
+      }
+      updateHotelNightsBadge(true);
+    }
+    function formatShortDate(dateStr) {
+      const d = new Date(dateStr + 'T00:00:00');
+      const week = ['日', '一', '二', '三', '四', '五', '六'][d.getDay()];
+      return `${d.getMonth() + 1}/${d.getDate()} (${week})`;
+    }
+    function addMins(timeStr, minsToAdd) {
+      const [h, m] = timeStr.split(':').map(Number);
+      const total = (h * 60 + m + minsToAdd) % (24 * 60);
+      return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+    }
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      toast.className = 'pointer-events-auto bg-slate-900 text-white border border-slate-700 text-xs sm:text-sm font-semibold px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2 transition-all duration-300 translate-y-2 opacity-0';
+      toast.innerHTML = `<span>✨</span><span>${message}</span>`;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 2200);
+    }
+
+    // =========================================================================
+    // 4. NAVIGATION LOGIC
+    // =========================================================================
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tabId}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tabId;
+        btn.className = isActive
+          ? 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all t-accent-soft border shadow-sm cursor-pointer'
+          : 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all t-nav-inactive cursor-pointer';
+      });
+
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tabId;
+        btn.className = isActive
+          ? 'mobile-nav-btn relative flex flex-col items-center justify-center py-1 px-3 rounded-xl text-indigo-500 font-bold'
+          : 'mobile-nav-btn relative flex flex-col items-center justify-center py-1 px-3 rounded-xl t-text-muted font-medium';
+      });
+
+      if (tabId === 'budget') renderWatchlistAndBudget();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 5. TAB 1: FLIGHT GENERATOR, 7-DAY TREND CHART & RENDERER
+    // =========================================================================
+    const CARRIER_TEMPLATES = {
+      CI: { flightNo: 'CI-156', depart: '08:10', ret: '19:45', durDiff: 0, priceFactor: 1.02 },
+      BR: { flightNo: 'BR-132', depart: '08:30', ret: '20:10', durDiff: -5, priceFactor: 1.08 },
+      JX: { flightNo: 'JX-820', depart: '09:20', ret: '18:50', durDiff: 0, priceFactor: 1.12 },
+      IT: { flightNo: 'IT-210', depart: '06:40', ret: '21:15', durDiff: 5, priceFactor: 0.66 },
+      B7: { flightNo: 'B7-8801', depart: '07:45', ret: '19:20', durDiff: 0, priceFactor: 0.96 },
+      AE: { flightNo: 'AE-1261', depart: '09:10', ret: '18:10', durDiff: 5, priceFactor: 1.02 },
+      JL: { flightNo: 'JL-802', depart: '10:00', ret: '18:00', durDiff: 0, priceFactor: 1.14 },
+      NH: { flightNo: 'NH-824', depart: '12:40', ret: '17:40', durDiff: -5, priceFactor: 1.16 },
+      MM: { flightNo: 'MM-024', depart: '09:15', ret: '20:30', durDiff: 5, priceFactor: 0.62 },
+      GK: { flightNo: 'GK-014', depart: '02:30', ret: '22:10', durDiff: 10, priceFactor: 0.59 },
+      KE: { flightNo: 'KE-186', depart: '13:25', ret: '10:35', durDiff: 0, priceFactor: 1.09 },
+      OZ: { flightNo: 'OZ-712', depart: '13:35', ret: '10:00', durDiff: 0, priceFactor: 1.04 },
+      '7C': { flightNo: '7C-2602', depart: '11:50', ret: '09:10', durDiff: 5, priceFactor: 0.64 },
+      TW: { flightNo: 'TW-668', depart: '13:50', ret: '11:00', durDiff: 5, priceFactor: 0.67 },
+      LJ: { flightNo: 'LJ-732', depart: '10:35', ret: '07:50', durDiff: 5, priceFactor: 0.72 },
+      BX: { flightNo: 'BX-794', depart: '13:15', ret: '10:45', durDiff: 0, priceFactor: 0.65 },
+      ZE: { flightNo: 'ZE-882', depart: '14:20', ret: '11:20', durDiff: 10, priceFactor: 0.61 }
+    };
+
+    function generateFlights(fromCode, toCode, dateOffset, cabinKey) {
+      const dest = DEST_INFO[toCode] || DEST_INFO.KIX;
+      const cabin = CABIN_MULTIPLIER[cabinKey] || CABIN_MULTIPLIER.ECONOMY;
+      const dayFactor = [1.0, 0.94, 0.91, 1.06, 1.14, 1.11, 0.97][dateOffset % 7];
+      const base = dest.basePrice * dayFactor * cabin.factor;
+      const dur = dest.durationMin;
+      const carriers = dest.carriers || ['CI', 'BR', 'JX', 'IT'];
+
+      return carriers
+        .filter(code => {
+          const al = AIRLINES[code];
+          if (!al) return false;
+          // LCC airlines only offer Economy cabin
+          if (cabinKey !== 'ECONOMY' && al.type === 'LCC') return false;
+          return true;
+        })
+        .map(code => {
+          const tpl = CARRIER_TEMPLATES[code];
+          const flightDur = Math.max(40, dur + tpl.durDiff);
+          return {
+            id: `f-rt-${code.toLowerCase()}-${fromCode}-${toCode}-${dateOffset}-${cabinKey}`,
+            code,
+            tripType: 'ROUNDTRIP',
+            tripLabel: '來回機票',
+            route: `${fromCode} ⇄ ${toCode} ${dest.name}`,
+            flightNo: tpl.flightNo,
+            departTime: tpl.depart,
+            arriveTime: addMins(tpl.depart, flightDur),
+            returnDepart: tpl.ret,
+            durationMin: flightDur,
+            price: Math.round((base * tpl.priceFactor) / 10) * 10
+          };
+        });
+    }
+
+    function getDateDayFactor(dateStr) {
+      const d = new Date(dateStr + 'T00:00:00');
+      const dow = isNaN(d.getTime()) ? 0 : d.getDay();
+      // Sun=1.08, Mon=0.96, Tue=0.92, Wed=0.94, Thu=0.98, Fri=1.12, Sat=1.14
+      return [1.08, 0.96, 0.92, 0.94, 0.98, 1.12, 1.14][dow];
+    }
+
+    function generateOneWayFlights(fromCode, toCode, dateStr, direction, cabinKey) {
+      const dest = DEST_INFO[toCode] || DEST_INFO.KIX;
+      const cabin = CABIN_MULTIPLIER[cabinKey] || CABIN_MULTIPLIER.ECONOMY;
+      const dayFactor = getDateDayFactor(dateStr);
+      // One-way fare ~52%-57% of round-trip depending on direction & airline
+      const dirBaseRatio = direction === 'OUTBOUND' ? 0.54 : 0.55;
+      const base = dest.basePrice * dirBaseRatio * dayFactor * cabin.factor;
+      const dur = dest.durationMin;
+      const carriers = dest.carriers || ['CI', 'BR', 'JX', 'IT'];
+
+      const legFrom = direction === 'OUTBOUND' ? fromCode : toCode;
+      const legTo = direction === 'OUTBOUND' ? toCode : fromCode;
+      const legFromLabel = direction === 'OUTBOUND' ? `${fromCode} 出發` : `${toCode} ${dest.name}`;
+      const legToLabel = direction === 'OUTBOUND' ? `${toCode} ${dest.name}` : `${fromCode} 抵達`;
+
+      return carriers
+        .filter(code => {
+          const al = AIRLINES[code];
+          if (!al) return false;
+          if (cabinKey !== 'ECONOMY' && al.type === 'LCC') return false;
+          return true;
+        })
+        .map((code, idx) => {
+          const tpl = CARRIER_TEMPLATES[code];
+          const flightDur = Math.max(40, dur + tpl.durDiff);
+          const depTime = direction === 'OUTBOUND' ? tpl.depart : tpl.ret;
+          const arrTime = addMins(depTime, flightDur);
+          // Slight carrier-specific one-way variance (52% ~ 57% range)
+          const carrierOwVariance = 0.97 + ((idx % 4) * 0.02);
+          const flightNoParts = tpl.flightNo.split('-');
+          const num = parseInt(flightNoParts[1], 10);
+          const legFlightNo = direction === 'OUTBOUND'
+            ? tpl.flightNo
+            : `${flightNoParts[0]}-${isNaN(num) ? flightNoParts[1] : num + 1}`;
+
+          return {
+            id: `f-ow-${direction.toLowerCase()}-${code.toLowerCase()}-${legFrom}-${legTo}-${dateStr}-${cabinKey}`,
+            code,
+            direction,
+            tripType: direction === 'OUTBOUND' ? 'ONEWAY_OUT' : 'ONEWAY_IN',
+            tripLabel: direction === 'OUTBOUND' ? '單程去程' : '單程回程',
+            dateStr,
+            legFrom,
+            legTo,
+            legFromLabel,
+            legToLabel,
+            route: `${legFrom} → ${legTo} (${formatShortDate(dateStr)})`,
+            flightNo: legFlightNo,
+            departTime: depTime,
+            arriveTime: arrTime,
+            durationMin: flightDur,
+            price: Math.round((base * tpl.priceFactor * carrierOwVariance) / 10) * 10
+          };
+        });
+    }
+
+    function applyFlightFilters(list) {
+      let filtered = list;
+      if (state.natFilter !== 'ALL') {
+        filtered = filtered.filter(f => AIRLINES[f.code].nat === state.natFilter);
+      }
+      if (state.typeFilter !== 'ALL') {
+        filtered = filtered.filter(f => AIRLINES[f.code].type === state.typeFilter);
+      }
+      return filtered;
+    }
+
+    function sortFlights(list, sortBy) {
+      const arr = [...list];
+      if (sortBy === 'price') arr.sort((a, b) => a.price - b.price);
+      else if (sortBy === 'duration') arr.sort((a, b) => a.durationMin - b.durationMin);
+      else if (sortBy === 'depart') arr.sort((a, b) => a.departTime.localeCompare(b.departTime));
+      else if (sortBy === 'airline') arr.sort((a, b) => AIRLINES[a.code].name.localeCompare(AIRLINES[b.code].name, 'zh-Hant'));
+      return arr;
+    }
+
+    function renderPriceTrendChart() {
+      const fromCode = document.getElementById('flight-from').value;
+      const toCode = document.getElementById('flight-to').value;
+      const departDate = document.getElementById('flight-depart-date').value;
+      const returnDate = document.getElementById('flight-return-date').value;
+      const cabinKey = document.getElementById('flight-cabin').value;
+      const dest = DEST_INFO[toCode] || DEST_INFO.KIX;
+      const cabin = CABIN_MULTIPLIER[cabinKey] || CABIN_MULTIPLIER.ECONOMY;
+
+      const titleEl = document.getElementById('trend-chart-title');
+      const subEl = document.getElementById('trend-chart-subtitle');
+      const routeLabelEl = document.getElementById('trend-route-label');
+      const hintEl = document.getElementById('trend-cheapest-hint');
+      const chartEl = document.getElementById('price-trend-chart');
+
+      const isOneWay = state.tripMode === 'oneway';
+      const isInboundTrend = isOneWay && state.trendDirection === 'INBOUND';
+      const baseDate = isInboundTrend ? returnDate : departDate;
+
+      if (isOneWay) {
+        titleEl.textContent = isInboundTrend ? '📊 未來 7 日最低單程票價趨勢（回程）' : '📊 未來 7 日最低單程票價趨勢（去程）';
+        subEl.textContent = isInboundTrend ? '點擊任一日期長條，即可直接更新回程日期並重算單程票價' : '點擊任一日期長條，即可直接更新去程日期並重算單程票價';
+        routeLabelEl.textContent = isInboundTrend
+          ? `${toCode} → ${fromCode} (${dest.name}出發 · ${cabin.label})`
+          : `${fromCode} → ${toCode} (${dest.name} · ${cabin.label})`;
+      } else {
+        titleEl.textContent = '📊 未來 7 日最低來回票價趨勢';
+        subEl.textContent = '點擊任一日期長條，即可切換該日預估來回票價';
+        routeLabelEl.textContent = `${fromCode} ⇄ ${toCode} (${dest.name} · ${cabin.label})`;
+      }
+
+      // Compute exact lowest filtered price for each of the 7 days (100% synced with actual results)
+      const dailyData = Array.from({ length: 7 }, (_, idx) => {
+        const dStr = addDays(baseDate, idx);
+        const rawList = isOneWay
+          ? generateOneWayFlights(fromCode, toCode, dStr, state.trendDirection, cabinKey)
+          : generateFlights(fromCode, toCode, idx, cabinKey);
+        const filtered = applyFlightFilters(rawList);
+        const minPrice = filtered.length > 0 ? Math.min(...filtered.map(f => f.price)) : 0;
+        return { idx, dStr, price: minPrice };
+      });
+
+      const validPrices = dailyData.map(d => d.price).filter(p => p > 0);
+      if (validPrices.length === 0) {
+        hintEl.textContent = '目前篩選無符合航班';
+        chartEl.innerHTML = `<div class="col-span-7 text-center text-xs t-text-muted py-10">目前篩選條件下無符合的航班，無法顯示 7 日票價趨勢</div>`;
+        return;
+      }
+
+      const minP = Math.min(...validPrices);
+      const maxP = Math.max(...validPrices);
+      hintEl.textContent = `7日內最低預估：${formatTWD(minP)}`;
+
+      chartEl.innerHTML = dailyData.map(({ idx, dStr, price }) => {
+        const heightPct = maxP === minP ? 62 : Math.round(32 + ((price - minP) / (maxP - minP)) * 60);
+        const isSelected = isOneWay ? idx === 0 : idx === state.selectedDateOffset;
+        const isLowest = price === minP;
+
+        return `
+          <button onclick="selectTrendDay(${idx}, '${dStr}')" class="group flex flex-col items-center justify-end h-full focus:outline-none min-w-0 cursor-pointer">
+            <span class="text-[0.625rem] sm:text-xs font-bold mb-1 ${isSelected ? 'text-indigo-500' : isLowest ? 'text-teal-500' : 't-text-muted'}">
+              $${(price / 1000).toFixed(1)}k
+            </span>
+            <div class="w-full max-w-[2.75rem] rounded-t-xl transition-all duration-200 ${
+              isSelected
+                ? 'bg-indigo-600 shadow-md shadow-indigo-500/30'
+                : isLowest
+                  ? 'bg-teal-500 group-hover:bg-teal-400'
+                  : 't-bar-default'
+            }" style="height: ${heightPct}%"></div>
+            <span class="text-[0.625rem] font-semibold mt-1.5 whitespace-nowrap ${isSelected ? 'text-indigo-500 font-extrabold' : 't-text-muted'}">
+              ${formatShortDate(dStr).split(' ')[0]}
+            </span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectTrendDay(idx, dateStr) {
+      if (state.tripMode === 'oneway') {
+        if (state.trendDirection === 'INBOUND') {
+          document.getElementById('flight-return-date').value = dateStr;
+          syncFlightDates('return');
+          showToast(`已切換回程日期為 ${dateStr} 🛬`);
+        } else {
+          document.getElementById('flight-depart-date').value = dateStr;
+          syncFlightDates('depart');
+          showToast(`已切換去程日期為 ${dateStr} 🛫`);
+        }
+        renderPriceTrendChart();
+        renderFlights();
+      } else {
+        state.selectedDateOffset = idx;
+        renderPriceTrendChart();
+        renderFlights();
+      }
+    }
+
+    function triggerFlightSearch() {
+      state.selectedDateOffset = 0;
+      renderPriceTrendChart();
+      renderFlights();
+      showToast('已更新最新航線比價結果 ✈️');
+    }
+
+    function buildFlightCardHTML(f, minPrice, fromCode, toCode, dest) {
+      const al = AIRLINES[f.code];
+      const isCheapest = f.price === minPrice;
+      const isSaved = state.watchlist.flights.some(item => item.id === f.id);
+      const isOneWay = f.tripType !== 'ROUNDTRIP';
+
+      // Cache flight object for safe click handling
+      renderedFlightsMap[f.id] = f;
+
+      const leftCodeLabel = isOneWay ? f.legFromLabel : `${fromCode} 出發`;
+      const rightCodeLabel = isOneWay ? f.legToLabel : `${toCode} ${dest.name}`;
+      const subScheduleText = isOneWay
+        ? `${formatShortDate(f.dateStr)} · 單程直飛`
+        : `回程約 ${f.returnDepart} 起飛`;
+      const priceLabel = isOneWay ? '預估單程含稅 / 人' : '預估來回含稅 / 人';
+      const saveBtnText = isSaved
+        ? '⭐ 已加入預算'
+        : (f.tripType === 'ONEWAY_OUT' ? '⭐ 加入去程預算' : f.tripType === 'ONEWAY_IN' ? '⭐ 加入回程預算' : '⭐ 加入收藏');
+
+      return `
+        <div class="t-card rounded-3xl border hover:border-indigo-400/70 transition-all p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <!-- Left: Airline & Schedule -->
+          <div class="flex-1 min-w-0 space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold text-white ${al.color}">${al.code}</span>
+              <span class="text-sm font-extrabold t-text-primary">${al.name}</span>
+              <span class="text-xs font-semibold t-text-muted">${f.flightNo}</span>
+              <span class="text-[0.6875rem] font-bold px-2 py-0.5 rounded-full border ${NAT_BADGE_STYLE[al.nat]}">${al.natLabel}</span>
+              <span class="text-[0.6875rem] font-bold px-2 py-0.5 rounded-full t-subtle border t-text-secondary">${al.typeLabel}</span>
+              ${isCheapest ? '<span class="text-[0.6875rem] font-extrabold px-2.5 py-0.5 rounded-full t-emerald-soft border">🔥 最低價</span>' : ''}
+            </div>
+
+            <div class="flex items-center gap-4 sm:gap-6">
+              <div>
+                <div class="text-xl sm:text-2xl font-extrabold t-text-primary">${f.departTime}</div>
+                <div class="text-xs font-bold t-text-muted">${leftCodeLabel}</div>
+              </div>
+
+              <div class="flex-1 flex flex-col items-center max-w-[11.5rem]">
+                <span class="text-[0.6875rem] font-semibold t-text-muted mb-1">${formatDuration(f.durationMin)} · 直飛</span>
+                <div class="w-full flex items-center gap-1">
+                  <div class="w-2 h-2 rounded-full bg-indigo-500"></div>
+                  <div class="flex-1 h-0.5 t-subtle relative">
+                    <span class="absolute left-1/2 -translate-x-1/2 -top-2.5 text-xs">✈️</span>
+                  </div>
+                  <div class="w-2 h-2 rounded-full bg-teal-500"></div>
+                </div>
+                <span class="text-[0.625rem] t-text-muted mt-1">${subScheduleText}</span>
+              </div>
+
+              <div class="text-right">
+                <div class="text-xl sm:text-2xl font-extrabold t-text-primary">${f.arriveTime}</div>
+                <div class="text-xs font-bold t-text-muted">${rightCodeLabel}</div>
+              </div>
+            </div>
+
+            <div class="text-xs font-medium t-text-secondary flex items-center gap-1.5">
+              <span>🧳</span>
+              <span>${al.baggage}</span>
+            </div>
+          </div>
+
+          <!-- Right: Price & Actions -->
+          <div class="lg:w-56 lg:border-l t-border lg:pl-5 flex flex-row lg:flex-col items-center lg:items-end justify-between gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 shrink-0">
+            <div class="text-left lg:text-right">
+              <div class="text-[0.6875rem] font-semibold t-text-muted">${priceLabel}</div>
+              <div class="text-2xl font-extrabold text-indigo-500">${formatTWD(f.price)}</div>
+            </div>
+            <div class="flex flex-col sm:flex-row lg:flex-col gap-2 w-auto lg:w-full">
+              <button onclick="toggleSaveFlightById('${f.id}')"
+                class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                  isSaved
+                    ? 'bg-amber-500/20 text-amber-500 border border-amber-500/40'
+                    : 't-subtle border t-text-secondary hover:t-text-primary'
+                }">
+                <span>${saveBtnText}</span>
+              </button>
+              <a href="${al.url}" target="_blank" rel="noopener noreferrer"
+                class="px-4 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-500/20 transition flex items-center justify-center gap-1">
+                <span>前往官網查價</span>
+                <span>↗</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFlights() {
+      const fromCode = document.getElementById('flight-from').value;
+      const toCode = document.getElementById('flight-to').value;
+      const departDate = document.getElementById('flight-depart-date').value;
+      const returnDate = document.getElementById('flight-return-date').value;
+      const cabinKey = document.getElementById('flight-cabin').value;
+      const sortBy = document.getElementById('flight-sort').value;
+      const dest = DEST_INFO[toCode] || DEST_INFO.KIX;
+      const cabin = CABIN_MULTIPLIER[cabinKey] || CABIN_MULTIPLIER.ECONOMY;
+
+      renderedFlightsMap = {};
+
+      // Show exclusive direct carrier badge if route has only 1 carrier
+      const exclusiveBadge = document.getElementById('exclusive-route-badge');
+      if (exclusiveBadge) {
+        exclusiveBadge.classList.toggle('hidden', (dest.carriers || []).length !== 1);
+      }
+
+      const unitHint = document.getElementById('flight-price-unit-hint');
+      const container = document.getElementById('flight-results-container');
+
+      if (state.tripMode === 'roundtrip') {
+        if (unitHint) unitHint.textContent = '價格為單人含稅來回預估 (TWD)';
+        let flights = sortFlights(applyFlightFilters(generateFlights(fromCode, toCode, state.selectedDateOffset, cabinKey)), sortBy);
+        document.getElementById('flight-result-count').textContent = `找到 ${flights.length} 筆來回航班 (${fromCode} ⇄ ${toCode} ${dest.name} · ${cabin.label})`;
+
+        if (flights.length === 0) {
+          container.innerHTML = `
+            <div class="t-card rounded-3xl border p-10 text-center space-y-2">
+              <div class="text-4xl">🛫</div>
+              <p class="font-bold t-text-primary">目前篩選條件下沒有符合的航班</p>
+              <p class="text-xs t-text-muted">此航線或艙等可能無該國籍／類型航空執飛，請切換篩選條件</p>
+            </div>
+          `;
+          return;
+        }
+
+        const minPrice = Math.min(...flights.map(f => f.price));
+        container.innerHTML = flights.map(f => buildFlightCardHTML(f, minPrice, fromCode, toCode, dest)).join('');
+        return;
+      }
+
+      // ONE-WAY MODE: Independent Outbound & Inbound lists
+      if (unitHint) unitHint.textContent = '價格為單人含稅單程預估 (TWD)，可自由混搭去回程';
+      const showOutbound = state.onewayView === 'BOTH' || state.onewayView === 'OUTBOUND';
+      const showInbound = state.onewayView === 'BOTH' || state.onewayView === 'INBOUND';
+
+      const outboundList = showOutbound
+        ? sortFlights(applyFlightFilters(generateOneWayFlights(fromCode, toCode, departDate, 'OUTBOUND', cabinKey)), sortBy)
+        : [];
+      const inboundList = showInbound
+        ? sortFlights(applyFlightFilters(generateOneWayFlights(fromCode, toCode, returnDate, 'INBOUND', cabinKey)), sortBy)
+        : [];
+
+      const totalCount = outboundList.length + inboundList.length;
+      document.getElementById('flight-result-count').textContent = `單程自由混搭：共找到 ${totalCount} 筆單程航班 (${cabin.label})`;
+
+      if (totalCount === 0) {
+        container.innerHTML = `
+          <div class="t-card rounded-3xl border p-10 text-center space-y-2">
+            <div class="text-4xl">🛫</div>
+            <p class="font-bold t-text-primary">目前篩選條件下沒有符合的單程航班</p>
+            <p class="text-xs t-text-muted">此航線或艙等可能無該國籍／類型航空執飛，請切換篩選條件</p>
+          </div>
+        `;
+        return;
+      }
+
+      let html = '';
+      if (showOutbound) {
+        const minOut = outboundList.length > 0 ? Math.min(...outboundList.map(f => f.price)) : 0;
+        html += `
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+              <h4 class="text-sm sm:text-base font-extrabold t-text-primary flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg bg-indigo-600 text-white text-xs">去程</span>
+                <span>🛫 去程單程航班（${fromCode} → ${toCode} ${dest.name} · ${departDate}）</span>
+              </h4>
+              <span class="text-xs font-bold text-indigo-500">${outboundList.length} 筆選擇</span>
+            </div>
+            <div class="space-y-3">
+              ${outboundList.map(f => buildFlightCardHTML(f, minOut, fromCode, toCode, dest)).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (showInbound) {
+        const minIn = inboundList.length > 0 ? Math.min(...inboundList.map(f => f.price)) : 0;
+        html += `
+          <div class="space-y-3 ${showOutbound ? 'pt-4 border-t t-border' : ''}">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+              <h4 class="text-sm sm:text-base font-extrabold t-text-primary flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg bg-teal-600 text-white text-xs">回程</span>
+                <span>🛬 回程單程航班（${toCode} ${dest.name} → ${fromCode} · ${returnDate}）</span>
+              </h4>
+              <span class="text-xs font-bold text-teal-500">${inboundList.length} 筆選擇</span>
+            </div>
+            <div class="space-y-3">
+              ${inboundList.map(f => buildFlightCardHTML(f, minIn, fromCode, toCode, dest)).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+    }
+
+    // =========================================================================
+    // 6. TAB 2: HOTEL COMPARISON RENDERER
+    // =========================================================================
+    function renderHotels() {
+      const city = document.getElementById('hotel-city').value;
+      const sortBy = document.getElementById('hotel-sort').value;
+      const keyword = (document.getElementById('hotel-search').value || '').trim().toLowerCase();
+
+      let hotels = HOTELS_DATA.filter(h => {
+        if (city !== 'ALL' && h.city !== city) return false;
+        if (state.hotelCatFilter !== 'ALL' && h.category !== state.hotelCatFilter) return false;
+        if (keyword) {
+          const haystack = `${h.name} ${h.city} ${h.district} ${h.category} ${h.highlights.join(' ')}`.toLowerCase();
+          if (!haystack.includes(keyword)) return false;
+        }
+        return true;
+      });
+
+      if (sortBy === 'price') {
+        hotels.sort((a, b) => Math.min(...Object.values(a.prices)) - Math.min(...Object.values(b.prices)));
+      } else if (sortBy === 'rating') {
+        hotels.sort((a, b) => b.rating - a.rating);
+      }
+
+      const cityLabel = city === 'ALL' ? '全亞洲' : city;
+      document.getElementById('hotel-result-count').textContent = `找到 ${hotels.length} 間 ${cityLabel} 精選飯店`;
+
+      const container = document.getElementById('hotel-results-container');
+      if (hotels.length === 0) {
+        container.innerHTML = `
+          <div class="t-card rounded-3xl border p-10 text-center space-y-2">
+            <div class="text-4xl">🏨</div>
+            <p class="font-bold t-text-primary">沒有符合條件的飯店</p>
+            <p class="text-xs t-text-muted">請嘗試清空搜尋關鍵字，或切換其他城市與住宿類型</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = hotels.map(h => {
+        const priceEntries = HOTEL_SOURCES.map(src => ({ ...src, price: h.prices[src.key] }));
+        const lowestPrice = Math.min(...priceEntries.map(e => e.price));
+        const highestPrice = Math.max(...priceEntries.map(e => e.price));
+        const maxSavings = highestPrice - lowestPrice;
+        const cheapestSource = priceEntries.find(e => e.price === lowestPrice);
+        const isSaved = state.watchlist.hotels.some(item => item.id === h.id);
+
+        return `
+          <div class="t-card rounded-3xl border overflow-hidden">
+            <div class="bg-gradient-to-r ${h.gradient} p-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="flex items-start gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-2xl shrink-0">${h.icon}</div>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-bold bg-white/20 px-2 py-0.5 rounded-md">${'★'.repeat(h.stars)}</span>
+                    <span class="text-xs font-bold bg-amber-400 text-slate-900 px-2 py-0.5 rounded-md">評分 ${h.rating} ★</span>
+                    <span class="text-xs font-bold bg-black/25 px-2 py-0.5 rounded-md">${h.category}</span>
+                    <span class="text-xs text-white/90 font-medium">📍 ${h.city} · ${h.district}</span>
+                  </div>
+                  <h4 class="text-lg sm:text-xl font-extrabold mt-1 leading-snug">
+                    <a href="${h.officialUrl}" target="_blank" rel="noopener noreferrer"
+                      class="inline-flex items-center gap-1.5 hover:underline decoration-white/80 underline-offset-4 transition">
+                      <span>${h.name}</span>
+                      <span class="text-sm opacity-90">↗</span>
+                    </a>
+                  </h4>
+                  <div class="flex flex-wrap gap-1.5 mt-2">
+                    <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.name + ' ' + h.city)}" target="_blank" rel="noopener noreferrer"
+                      class="text-[0.6875rem] font-extrabold bg-white/95 text-slate-900 hover:bg-amber-300 px-2.5 py-0.5 rounded-full shadow-sm transition inline-flex items-center gap-1">
+                      <span>📍 Google Maps</span>
+                      <span>↗</span>
+                    </a>
+                    ${h.highlights.map(t => `<span class="text-[0.6875rem] font-semibold bg-black/25 px-2.5 py-0.5 rounded-full">${t}</span>`).join('')}
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 bg-black/20 sm:bg-transparent p-3 sm:p-0 rounded-2xl shrink-0">
+                <div class="text-left sm:text-right">
+                  <div class="text-[0.6875rem] text-white/80 font-medium">6 大通路最低價 / 晚</div>
+                  <div class="text-2xl font-extrabold">${formatTWD(lowestPrice)}</div>
+                  ${maxSavings > 0 ? `<div class="text-[0.6875rem] text-emerald-200 font-bold">比最高價省 ${formatTWD(maxSavings)}</div>` : ''}
+                </div>
+                <button onclick="toggleSaveHotelById('${h.id}')"
+                  class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                    isSaved ? 'bg-amber-400 text-slate-900' : 'bg-white text-slate-900 hover:bg-slate-100'
+                  }">
+                  ${isSaved ? '⭐ 已收藏' : '⭐ 加入預算'}
+                </button>
+              </div>
+            </div>
+
+            <div class="p-4 sm:p-5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <span class="text-xs font-extrabold t-text-muted uppercase tracking-wider">6 大通路即時比價</span>
+                <span class="text-[0.6875rem] font-semibold t-accent-soft border px-2.5 py-0.5 rounded-full">🎁 官網禮遇：${h.officialPerk}</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                ${priceEntries.map(src => {
+                  const isLowest = src.price === lowestPrice;
+                  const diff = src.price - lowestPrice;
+                  return `
+                    <div class="rounded-2xl border p-3 flex items-center justify-between gap-2 transition ${
+                      isLowest ? 't-emerald-soft shadow-sm' : 't-subtle'
+                    }">
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="text-xs font-extrabold ${src.badgeClass}">${src.label}</span>
+                          ${isLowest ? '<span class="text-[0.625rem] font-extrabold bg-emerald-500 text-white px-1.5 py-0.5 rounded-md">🏆 最低價</span>' : ''}
+                        </div>
+                        <div class="mt-1 flex items-baseline gap-1.5">
+                          <span class="text-sm font-extrabold t-text-primary">${formatTWD(src.price)}</span>
+                          ${diff > 0 ? `<span class="text-[0.625rem] font-semibold t-text-muted">+${diff.toLocaleString()}</span>` : ''}
+                        </div>
+                      </div>
+                      <a href="${src.buildUrl(h)}" target="_blank" rel="noopener noreferrer"
+                        class="shrink-0 px-2.5 py-1.5 rounded-xl text-[0.6875rem] font-bold transition ${
+                          isLowest
+                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                            : 't-card border t-text-secondary hover:border-indigo-400 hover:text-indigo-500'
+                        }">
+                        前往 ↗
+                      </a>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. TAB 3: WATCHLIST, BUDGET CALCULATOR & CURRENCY CONVERTER
+    // =========================================================================
+    function toggleSaveFlightById(id) {
+      const idx = state.watchlist.flights.findIndex(f => f.id === id);
+      if (idx >= 0) {
+        const removed = state.watchlist.flights[idx];
+        state.watchlist.flights.splice(idx, 1);
+        showToast(`已從收藏移除 ${removed.airlineName} ${removed.flightNo}`);
+      } else {
+        const f = renderedFlightsMap[id];
+        if (!f) return;
+        const al = AIRLINES[f.code];
+        state.watchlist.flights.push({
+          id: f.id,
+          route: f.route,
+          airlineName: al.name,
+          flightNo: f.flightNo,
+          price: f.price,
+          timeStr: `${f.departTime}-${f.arriveTime}`,
+          tripType: f.tripType || 'ROUNDTRIP',
+          tripLabel: f.tripLabel || '來回機票'
+        });
+        showToast(`已將 ${al.name} ${f.flightNo} (${f.tripLabel || '來回'}) 加入預算`);
+      }
+      updateBadges();
+      renderFlights();
+      if (state.activeTab === 'budget') renderWatchlistAndBudget();
+    }
+
+    function toggleSaveHotelById(id) {
+      const idx = state.watchlist.hotels.findIndex(h => h.id === id);
+      if (idx >= 0) {
+        const removed = state.watchlist.hotels[idx];
+        state.watchlist.hotels.splice(idx, 1);
+        showToast(`已從收藏移除 ${removed.name}`);
+      } else {
+        const h = HOTELS_DATA.find(item => item.id === id);
+        if (!h) return;
+        const priceEntries = HOTEL_SOURCES.map(src => ({ ...src, price: h.prices[src.key] }));
+        const lowestPrice = Math.min(...priceEntries.map(e => e.price));
+        const cheapestSource = priceEntries.find(e => e.price === lowestPrice);
+        state.watchlist.hotels.push({
+          id: h.id,
+          name: h.name,
+          city: h.city,
+          lowestPrice,
+          sourceLabel: cheapestSource ? cheapestSource.label : '最低價'
+        });
+        showToast(`已將 ${h.name} 加入收藏與預算`);
+      }
+      updateBadges();
+      renderHotels();
+      if (state.activeTab === 'budget') renderWatchlistAndBudget();
+    }
+
+    function clearWatchlist() {
+      state.watchlist.flights = [];
+      state.watchlist.hotels = [];
+      updateBadges();
+      renderFlights();
+      renderHotels();
+      renderWatchlistAndBudget();
+      showToast('已清空所有收藏項目');
+    }
+
+    function updateBadges() {
+      const total = state.watchlist.flights.length + state.watchlist.hotels.length;
+      ['sidebar-watchlist-badge', 'mobile-header-badge', 'mobile-nav-badge'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = total;
+        el.classList.toggle('hidden', total === 0);
+      });
+    }
+
+    function renderWatchlistAndBudget() {
+      const fList = document.getElementById('saved-flights-list');
+      const hList = document.getElementById('saved-hotels-list');
+      document.getElementById('saved-flights-count').textContent = state.watchlist.flights.length;
+      document.getElementById('saved-hotels-count').textContent = state.watchlist.hotels.length;
+
+      fList.innerHTML = state.watchlist.flights.length === 0
+        ? `<p class="text-xs t-text-muted py-5 text-center t-subtle rounded-2xl border">尚未收藏任何機票，請至「✈️ 機票比價」點擊加入收藏</p>`
+        : state.watchlist.flights.map(f => {
+          const badgeCls = f.tripType === 'ONEWAY_OUT'
+            ? 'bg-indigo-500/15 text-indigo-500 border-indigo-500/30'
+            : f.tripType === 'ONEWAY_IN'
+              ? 'bg-teal-500/15 text-teal-500 border-teal-500/30'
+              : 'bg-amber-500/15 text-amber-600 border-amber-500/30';
+          return `
+            <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl t-subtle border">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[0.625rem] font-extrabold px-2 py-0.5 rounded-full border ${badgeCls}">${f.tripLabel || '來回機票'}</span>
+                  <span class="text-xs font-extrabold text-indigo-500">${f.airlineName} · ${f.flightNo}</span>
+                </div>
+                <div class="text-sm font-bold t-text-primary mt-1 truncate">${f.route} (${f.timeStr})</div>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span class="text-sm font-extrabold t-text-primary">${formatTWD(f.price)}</span>
+                <button onclick="toggleSaveFlightById('${f.id}')" class="text-xs text-rose-500 hover:bg-rose-500/10 px-2 py-1 rounded-lg font-bold cursor-pointer">移除</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+      hList.innerHTML = state.watchlist.hotels.length === 0
+        ? `<p class="text-xs t-text-muted py-5 text-center t-subtle rounded-2xl border">尚未收藏任何飯店，請至「🏨 飯店比價」點擊加入收藏</p>`
+        : state.watchlist.hotels.map(h => `
+          <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl t-subtle border">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-teal-500">${h.city} · ${h.sourceLabel} 最低價</div>
+              <div class="text-sm font-bold t-text-primary mt-0.5 truncate">${h.name}</div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="text-sm font-extrabold t-text-primary">${formatTWD(h.lowestPrice)}<span class="text-[0.625rem] font-normal t-text-muted">/晚</span></span>
+              <button onclick="toggleSaveHotelById('${h.id}')" class="text-xs text-rose-500 hover:bg-rose-500/10 px-2 py-1 rounded-lg font-bold cursor-pointer">移除</button>
+            </div>
+          </div>
+        `).join('');
+
+      recalcBudget();
+    }
+
+    function recalcBudget() {
+      const pax = Math.max(1, Number(document.getElementById('calc-pax').value) || 1);
+      const nights = Math.max(1, Number(document.getElementById('calc-nights').value) || 1);
+      const rooms = Math.max(1, Number(document.getElementById('calc-rooms').value) || 1);
+
+      const flightSubtotal = state.watchlist.flights.reduce((sum, f) => sum + f.price, 0) * pax;
+      const hotelSubtotal = state.watchlist.hotels.reduce((sum, h) => sum + h.lowestPrice, 0) * nights * rooms;
+      const grandTotal = flightSubtotal + hotelSubtotal;
+
+      document.getElementById('calc-flight-subtotal').textContent = formatTWD(flightSubtotal);
+      document.getElementById('calc-hotel-subtotal').textContent = formatTWD(hotelSubtotal);
+      document.getElementById('calc-grand-total').textContent = formatTWD(grandTotal);
+      document.getElementById('calc-per-person').textContent = `${formatTWD(grandTotal / pax)} / 人`;
+    }
+
+    function renderCurrencyConverter() {
+      const twd = Math.max(0, Number(document.getElementById('currency-twd-input').value) || 0);
+      document.getElementById('currency-grid').innerHTML = CURRENCIES.map(c => {
+        const converted = twd * c.rateFromTWD;
+        const formatted = c.rateFromTWD < 1 ? converted.toFixed(1) : Math.round(converted).toLocaleString('zh-TW');
+        return `
+          <div class="rounded-2xl t-subtle border p-3 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">${c.flag}</span>
+              <div>
+                <div class="text-xs font-extrabold t-text-primary">${c.code}</div>
+                <div class="text-[0.625rem] t-text-muted">${c.name}</div>
+              </div>
+            </div>
+            <div class="text-sm font-extrabold text-indigo-500">${formatted}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 8. TAB 4: OFFICIAL PORTALS LAUNCHER
+    // =========================================================================
+    function renderAirlinePortalCard(al) {
+      return `
+        <a href="${al.url}" target="_blank" rel="noopener noreferrer"
+          class="group t-card rounded-3xl border p-5 hover:border-indigo-400 transition flex items-start justify-between gap-3">
+          <div class="space-y-2 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold text-white ${al.color}">${al.name} (${al.code})</span>
+              <span class="text-[0.6875rem] font-bold t-text-muted">${al.enName}</span>
+            </div>
+            <p class="text-xs t-text-secondary leading-relaxed">${al.desc}</p>
+            <span class="inline-block text-[0.6875rem] font-bold px-2 py-0.5 rounded-full t-subtle border t-text-secondary">${al.typeLabel}</span>
+          </div>
+          <span class="w-8 h-8 rounded-full t-subtle group-hover:bg-indigo-600 group-hover:text-white flex items-center justify-center text-sm font-bold t-text-muted transition shrink-0">↗</span>
+        </a>
+      `;
+    }
+
+    function renderLauncher() {
+      const all = Object.values(AIRLINES);
+      document.getElementById('launcher-airlines-tw').innerHTML = all.filter(a => a.nat === 'TW').map(renderAirlinePortalCard).join('');
+      document.getElementById('launcher-airlines-jp').innerHTML = all.filter(a => a.nat === 'JP').map(renderAirlinePortalCard).join('');
+      document.getElementById('launcher-airlines-kr').innerHTML = all.filter(a => a.nat === 'KR').map(renderAirlinePortalCard).join('');
+
+      document.getElementById('launcher-hotels').innerHTML = LAUNCHER_HOTELS.map(p => `
+        <a href="${p.url}" target="_blank" rel="noopener noreferrer"
+          class="group t-card rounded-3xl border p-5 hover:border-teal-400 transition flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-2xl">${p.icon}</span>
+            <span class="w-7 h-7 rounded-full t-subtle group-hover:bg-teal-600 group-hover:text-white flex items-center justify-center text-xs font-bold t-text-muted transition">↗</span>
+          </div>
+          <div>
+            <h4 class="font-extrabold t-text-primary text-sm">${p.name}</h4>
+            <p class="text-xs t-text-muted mt-1 leading-relaxed">${p.desc}</p>
+          </div>
+        </a>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 9. INITIALIZATION & EVENT LISTENERS
+    // =========================================================================
+    function initApp() {
+      // 1. Restore saved theme
+      let savedTheme = 'light';
+      try { savedTheme = localStorage.getItem('asiatrip-theme') || 'light'; } catch (e) {}
+      applyTheme(savedTheme);
+
+      // 2. Restore saved global font size offset (-6 to +6 pt)
+      let savedFontOffset = 0;
+      try {
+        const raw = localStorage.getItem('asiatrip-font-offset');
+        if (raw !== null) savedFontOffset = Number(raw) || 0;
+      } catch (e) {}
+      applyFontSize(savedFontOffset);
+
+      // 3. Font size slider listener
+      const fontSlider = document.getElementById('font-size-slider');
+      if (fontSlider) {
+        fontSlider.addEventListener('input', (e) => applyFontSize(e.target.value));
+      }
+
+      // 4. Default upcoming travel dates
+      const today = new Date();
+      const todayStr = today.toISOString().split('T')[0];
+      const depart = new Date(today);
+      depart.setDate(today.getDate() + 14);
+      const ret = new Date(depart);
+      ret.setDate(depart.getDate() + 4);
+
+      const departStr = depart.toISOString().split('T')[0];
+      const retStr = ret.toISOString().split('T')[0];
+      const flightDepartEl = document.getElementById('flight-depart-date');
+      const flightReturnEl = document.getElementById('flight-return-date');
+      const hotelCheckinEl = document.getElementById('hotel-checkin');
+      const hotelCheckoutEl = document.getElementById('hotel-checkout');
+
+      flightDepartEl.min = todayStr;
+      flightDepartEl.value = departStr;
+      flightReturnEl.min = departStr;
+      flightReturnEl.value = retStr;
+      updateFlightDurationBadge();
+
+      hotelCheckinEl.min = todayStr;
+      hotelCheckinEl.value = departStr;
+      hotelCheckoutEl.min = addDays(departStr, 1);
+      hotelCheckoutEl.value = retStr;
+      updateHotelNightsBadge(false);
+
+      // 5. Navigation listeners
+      document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // 6. Flight filters & search listeners
+      ['flight-from', 'flight-to', 'flight-cabin', 'flight-sort'].forEach(id => {
+        document.getElementById(id).addEventListener('change', () => {
+          state.selectedDateOffset = 0;
+          renderPriceTrendChart();
+          renderFlights();
+        });
+      });
+
+      flightDepartEl.addEventListener('change', () => {
+        state.selectedDateOffset = 0;
+        syncFlightDates('depart');
+        renderPriceTrendChart();
+        renderFlights();
+      });
+
+      flightReturnEl.addEventListener('change', () => {
+        state.selectedDateOffset = 0;
+        syncFlightDates('return');
+        renderPriceTrendChart();
+        renderFlights();
+      });
+
+      // 6. Flight filters & search listeners
+      ['flight-from', 'flight-to', 'flight-depart-date', 'flight-return-date', 'flight-cabin', 'flight-sort'].forEach(id => {
+        document.getElementById(id).addEventListener('change', () => {
+          state.selectedDateOffset = 0;
+          renderPriceTrendChart();
+          renderFlights();
+        });
+      });
+
+      document.querySelectorAll('.nat-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          state.natFilter = chip.dataset.nat;
+          document.querySelectorAll('.nat-chip').forEach(c => {
+            c.className = c.dataset.nat === state.natFilter
+              ? 'nat-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-sm transition cursor-pointer'
+              : 'nat-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold t-chip-inactive transition cursor-pointer';
+          });
+          renderPriceTrendChart();
+          renderFlights();
+        });
+      });
+
+      document.querySelectorAll('.type-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          state.typeFilter = chip.dataset.type;
+          document.querySelectorAll('.type-chip').forEach(c => {
+            c.className = c.dataset.type === state.typeFilter
+              ? 'type-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-teal-600 text-white shadow-sm transition cursor-pointer'
+              : 'type-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold t-chip-inactive transition cursor-pointer';
+          });
+          renderPriceTrendChart();
+          renderFlights();
+        });
+      });
+
+      document.querySelectorAll('.owview-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          state.onewayView = chip.dataset.owview;
+          document.querySelectorAll('.owview-chip').forEach(c => {
+            c.className = c.dataset.owview === state.onewayView
+              ? 'owview-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-sm transition cursor-pointer'
+              : 'owview-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold t-chip-inactive transition cursor-pointer';
+          });
+          renderFlights();
+        });
+      });
+
+      // 7. Hotel listeners
+      ['hotel-city', 'hotel-sort'].forEach(id => {
+        document.getElementById(id).addEventListener('change', renderHotels);
+      });
+      hotelCheckinEl.addEventListener('change', () => {
+        syncHotelDates('checkin');
+        renderHotels();
+      });
+      hotelCheckoutEl.addEventListener('change', () => {
+        syncHotelDates('checkout');
+        renderHotels();
+      });
+      document.getElementById('hotel-search').addEventListener('input', renderHotels);
+      document.querySelectorAll('.hotel-cat-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          state.hotelCatFilter = chip.dataset.hcat;
+          document.querySelectorAll('.hotel-cat-chip').forEach(c => {
+            c.className = c.dataset.hcat === state.hotelCatFilter
+              ? 'hotel-cat-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-teal-600 text-white shadow-sm transition cursor-pointer'
+              : 'hotel-cat-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold t-chip-inactive transition cursor-pointer';
+          });
+          renderHotels();
+        });
+      });
+
+      // 8. Budget calculator & currency listeners
+      ['calc-pax', 'calc-nights', 'calc-rooms'].forEach(id => {
+        document.getElementById(id).addEventListener('input', recalcBudget);
+      });
+      document.getElementById('currency-twd-input').addEventListener('input', renderCurrencyConverter);
+
+      // 9. Initial renders
+      renderPriceTrendChart();
+      renderFlights();
+      renderHotels();
+      renderCurrencyConverter();
+      renderLauncher();
+      renderWatchlistAndBudget();
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>

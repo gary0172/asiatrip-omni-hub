@@ -1,0 +1,17 @@
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+dist/
+# 由 scripts/prepare_web.py 在建置時產生
+app/src/main/assets/index.html
+app/src/main/assets/tailwind.js
+# 簽章金鑰絕對不要上傳
+*.p12
+*.jks
+*.keystore
+signing-secrets.txt
+新增 文字文件.txt
+.claude/

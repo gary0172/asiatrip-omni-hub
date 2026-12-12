@@ -1,0 +1,184 @@
+package com.gary0172.asiatrip;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Insets;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.Toast;
+
+/**
+ * AsiaTrip Omni Hub — WebView 封裝。
+ * 網頁放在 assets/index.html（由 scripts/prepare_web.py 從原始 .htm 產生）。
+ */
+public class MainActivity extends Activity {
+
+    private static final String START_URL = "file:///android_asset/index.html";
+    private static final int COLOR_LIGHT = Color.parseColor("#f8fafc");
+    private static final int COLOR_DARK = Color.parseColor("#0b1120");
+
+    private WebView webView;
+    private FrameLayout root;
+    private long lastBackPress = 0;
+
+    @SuppressLint("SetJavaScriptEnabled")
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        root = new FrameLayout(this);
+        root.setBackgroundColor(COLOR_LIGHT);
+        webView = new WebView(this);
+        webView.setBackgroundColor(COLOR_LIGHT);
+        root.addView(webView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(root);
+
+        setupInsets();
+
+        WebSettings s = webView.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);          // localStorage：主題、收藏清單
+        s.setAllowFileAccess(true);
+        s.setSupportMultipleWindows(false);    // target="_blank" 交給 shouldOverrideUrlLoading
+        s.setTextZoom(100);                    // 已移除網頁字體縮放，固定不受系統字級影響以免破版
+        s.setMediaPlaybackRequiresUserGesture(true);
+
+        webView.addJavascriptInterface(new Bridge(), "AndroidBridge");
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return handleUrl(request.getUrl());
+            }
+        });
+
+        if (savedInstanceState != null) {
+            webView.restoreState(savedInstanceState);
+        } else {
+            webView.loadUrl(START_URL);
+        }
+    }
+
+    /** 外部網址（航空官網、訂房網、Google Maps）一律交給系統開啟：瀏覽器或 Google Maps App。 */
+    private boolean handleUrl(Uri uri) {
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme();
+        if (scheme.equals("file")) return false;
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+            intent.addCategory(Intent.CATEGORY_BROWSABLE);
+            startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, R.string.no_app_for_link, Toast.LENGTH_SHORT).show();
+        }
+        return true;
+    }
+
+    /** 避開狀態列、瀏海與底部手勢列（Android 15 起強制 edge-to-edge）。 */
+    private void setupInsets() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            getWindow().setDecorFitsSystemWindows(false);
+        }
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Insets bars = insets.getInsets(WindowInsets.Type.systemBars()
+                        | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                return WindowInsets.CONSUMED;
+            }
+            return insets;
+        });
+    }
+
+    /** 依網頁深淺主題同步系統列顏色與圖示明暗。 */
+    @SuppressWarnings("deprecation")
+    private void applySystemBars(boolean dark) {
+        int color = dark ? COLOR_DARK : COLOR_LIGHT;
+        root.setBackgroundColor(color);
+        webView.setBackgroundColor(color);
+        Window w = getWindow();
+        if (Build.VERSION.SDK_INT < 35) {
+            w.setStatusBarColor(color);
+            w.setNavigationBarColor(color);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController c = w.getInsetsController();
+            if (c != null) {
+                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                c.setSystemBarsAppearance(dark ? 0 : mask, mask);
+            }
+        } else {
+            View d = w.getDecorView();
+            int flags = d.getSystemUiVisibility();
+            int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            d.setSystemUiVisibility(dark ? (flags & ~light) : (flags | light));
+        }
+    }
+
+    private class Bridge {
+        @JavascriptInterface
+        public void onTheme(String theme) {
+            runOnUiThread(() -> applySystemBars("dark".equals(theme)));
+        }
+    }
+
+    /** 返回鍵：先回到「機票比價」分頁，已在首頁時需連按兩次才離開。 */
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() {
+        webView.evaluateJavascript(
+                "(window.__androidBack ? window.__androidBack() : false)",
+                result -> {
+                    if ("true".equals(result)) return;
+                    if (webView.canGoBack()) {
+                        webView.goBack();
+                        return;
+                    }
+                    long now = System.currentTimeMillis();
+                    if (now - lastBackPress < 2000) {
+                        finish();
+                    } else {
+                        lastBackPress = now;
+                        Toast.makeText(this, R.string.press_back_again, Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        webView.saveState(outState);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        webView.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        webView.onResume();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (webView != null) webView.destroy();
+        super.onDestroy();
+    }
+}

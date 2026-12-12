@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AsiaTrip 機酒比價</string>
+    <string name="press_back_again">再按一次返回鍵離開</string>
+    <string name="no_app_for_link">找不到可開啟此連結的 App</string>
+</resources>
