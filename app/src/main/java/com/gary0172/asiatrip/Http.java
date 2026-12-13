@@ -26,7 +26,18 @@ final class Http {
 
     static Res request(String method, String url, Map<String, String> headers, String body,
                        int connectMs, int readMs) throws IOException {
+        return request(method, url, headers, body, connectMs, readMs, null, null);
+    }
+
+    /** sf / hv 不為 null 時用於 https 連線（本地 AI 的憑證釘選）。 */
+    static Res request(String method, String url, Map<String, String> headers, String body,
+                       int connectMs, int readMs, javax.net.ssl.SSLSocketFactory sf,
+                       javax.net.ssl.HostnameVerifier hv) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        if (c instanceof javax.net.ssl.HttpsURLConnection) {
+            if (sf != null) ((javax.net.ssl.HttpsURLConnection) c).setSSLSocketFactory(sf);
+            if (hv != null) ((javax.net.ssl.HttpsURLConnection) c).setHostnameVerifier(hv);
+        }
         c.setInstanceFollowRedirects(false);
         c.setConnectTimeout(connectMs);
         c.setReadTimeout(readMs);

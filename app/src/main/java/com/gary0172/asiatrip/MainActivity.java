@@ -273,6 +273,22 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void aiFetchCert(String reqId, String url) {
+            async(reqId, () -> localAi.fetchCert(url));
+        }
+
+        /** 回傳空字串表示成功，否則為錯誤訊息。 */
+        @JavascriptInterface
+        public String aiTrustCert(String url, String sha256) {
+            try {
+                localAi.trustCert(url, sha256);
+                return "";
+            } catch (Exception e) {
+                return e.getMessage() == null ? "無法信任憑證" : e.getMessage();
+            }
+        }
+
+        @JavascriptInterface
         public void aiChat(String reqId, String messagesJson, int maxTokens) {
             async(reqId, () -> localAi.chat(messagesJson, maxTokens));
         }
@@ -297,7 +313,7 @@ public class MainActivity extends Activity {
                 String m = e.getMessage();
                 if (e instanceof java.net.UnknownHostException) m = "找不到主機，請確認網址";
                 else if (e instanceof java.net.SocketTimeoutException) m = "連線逾時";
-                else if (e instanceof javax.net.ssl.SSLException) m = "https 憑證無法驗證（不支援自簽憑證）";
+                else if (e instanceof javax.net.ssl.SSLException) m = "CERT_UNTRUSTED：https 憑證無法驗證";
                 else if (e instanceof java.net.ConnectException) m = "無法連線到伺服器";
                 deliver(reqId, false, m == null ? "查詢失敗" : m);
             }

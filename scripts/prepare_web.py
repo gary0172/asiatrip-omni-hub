@@ -186,7 +186,7 @@ SETTINGS_SECTION = f"""
             <div class="t-card border rounded-2xl p-5 space-y-3 md:col-span-2">
               <h3 class="font-extrabold t-text-primary">🤖 本地 AI（OpenAI 相容，例如 llama.cpp）</h3>
               <p class="text-xs t-text-secondary leading-relaxed">
-                用來解讀你描述的住宿需求、從搜尋結果挑選推薦飯店，不消耗 Google 與 SerpApi 額度。AI 不提供價格與評分，這些仍來自 Google。只接受 https 網址。
+                用來解讀你描述的住宿需求、從搜尋結果挑選推薦飯店，不消耗 Google 與 SerpApi 額度。AI 不提供價格與評分，這些仍來自 Google。只接受 https 網址；自簽憑證需比對指紋後信任。
               </p>
               <div class="flex items-center justify-between gap-2 text-sm">
                 <span class="t-text-secondary">目前狀態</span>
@@ -207,6 +207,7 @@ SETTINGS_SECTION = f"""
                 <button id="ai-clear" type="button" class="hidden px-4 py-2.5 rounded-xl t-subtle border t-text-secondary text-sm font-bold">清除</button>
               </div>
               <p id="ai-msg" class="text-xs font-semibold text-indigo-500 min-h-[1rem]"></p>
+              <div id="ai-cert-box" class="hidden rounded-2xl border border-amber-500/50 bg-amber-500/10 p-4 space-y-2 text-xs"></div>
             </div>
 
             <div class="t-card border rounded-2xl p-5 space-y-2 md:col-span-2">

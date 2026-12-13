@@ -50,7 +50,9 @@
 
   /** 呼叫本地 AI，回傳文字（去掉推理模型的 <think> 區塊）。 */
   function aiChat(messages, maxTokens) {
-    return callNative('aiChat', [JSON.stringify(messages), maxTokens]).then(function (body) {
+    return callNative('aiChat', [JSON.stringify(messages), maxTokens]).catch(function (e) {
+      throw new Error(/CERT_UNTRUSTED/.test(e.message) ? '本地 AI 憑證不受信任，請到「⚙️ 設定」重新確認' : e.message);
+    }).then(function (body) {
       var d = JSON.parse(body);
       var m = d.choices && d.choices[0] && d.choices[0].message;
       var text = m ? (m.content || '') : '';
@@ -1716,7 +1718,7 @@
     }
     function paint() {
       var c = aiConfig();
-      setText('ai-status', c.enabled ? '✅ 已套用：' + c.model + (c.hasKey ? '（金鑰 ' + c.keyHint + '）' : '') : '尚未設定');
+      setText('ai-status', c.enabled ? '✅ 已套用：' + c.model + (c.hasKey ? '（金鑰 ' + c.keyHint + '）' : '') + (c.pinned ? ' 🔒' : '') : '尚未設定');
       if (clear) clear.classList.toggle('hidden', !c.enabled);
       if (c.url && !url.value) url.value = c.url;
       if (c.model && !Array.prototype.some.call(model.options, function (o) { return o.value === c.model; })) {
@@ -1730,6 +1732,46 @@
       if (!/^https:\/\//i.test(u)) { setText('ai-msg', '⚠️ 只接受 https:// 開頭的網址'); return ''; }
       return u;
     }
+    var certBox = document.getElementById('ai-cert-box');
+    function hideCert() {
+      if (certBox) { certBox.classList.add('hidden'); certBox.innerHTML = ''; }
+    }
+    function errText(e) {
+      return String((e && e.message) || '沒有回應').replace(/^CERT_UNTRUSTED：/, '');
+    }
+    /** 自簽憑證：顯示指紋讓使用者和伺服器比對，同意後只信任這一張憑證，再重試。 */
+    function certFlow(u, retry) {
+      if (!certBox || !B.aiFetchCert) return;
+      certBox.classList.remove('hidden');
+      certBox.innerHTML = '<div class="font-bold t-text-secondary">讀取伺服器憑證中…</div>';
+      callNative('aiFetchCert', [u]).then(function (body) {
+        var c = JSON.parse(body);
+        var fp = c.sha256.match(/.{2}/g).join(':');
+        certBox.innerHTML =
+          '<div class="font-extrabold text-amber-600">' + (c.changed
+            ? '⚠️ 伺服器憑證和先前信任的不同！除非你剛更換過憑證，否則請不要信任。'
+            : '🔐 這台伺服器的憑證不是由公開憑證機構簽發' + (c.selfSigned ? '（自簽憑證）' : '') + '，請確認是你自己的伺服器。') + '</div>' +
+          '<div class="t-text-secondary">主機：<b>' + esc(c.host) + '</b>　有效期限至：<b>' + esc(c.notAfter) + '</b></div>' +
+          '<div class="t-text-secondary break-all">憑證：' + esc(c.subject) + '</div>' +
+          '<div class="t-text-secondary">SHA-256 指紋：</div>' +
+          '<div class="font-mono font-bold t-text-primary break-all rounded-lg t-card border px-2 py-1.5">' + fp + '</div>' +
+          '<div class="t-text-muted">在伺服器上執行 <span class="font-mono">openssl x509 -in 憑證檔.pem -noout -fingerprint -sha256</span>，結果一致才信任。信任後 App 只接受這一張憑證，憑證更換時會再提醒你。</div>' +
+          '<div class="flex gap-2 pt-1">' +
+            '<button type="button" id="ai-cert-trust" class="flex-1 px-3 py-2 rounded-xl bg-amber-500 text-white text-sm font-extrabold">指紋一致，信任此憑證</button>' +
+            '<button type="button" id="ai-cert-cancel" class="px-3 py-2 rounded-xl t-subtle border t-text-secondary text-sm font-bold">取消</button>' +
+          '</div>';
+        document.getElementById('ai-cert-cancel').onclick = function () { hideCert(); setText('ai-msg', '已取消，未信任此憑證'); };
+        document.getElementById('ai-cert-trust').onclick = function () {
+          var err = B.aiTrustCert(u, c.sha256);
+          if (err) { setText('ai-msg', '⚠️ ' + err); return; }
+          hideCert();
+          setText('ai-msg', '🔒 已信任此憑證，重新連線中…');
+          retry();
+        };
+      }).catch(function (e) {
+        certBox.innerHTML = '<div class="font-bold text-rose-500">⚠️ 無法讀取伺服器憑證：' + esc(errText(e)) + '</div>';
+      });
+    }
     var lastLoaded = '';
     function loadModels(auto) {
       var u = validUrl();
@@ -1739,6 +1781,7 @@
       lastLoaded = sig;
       load.disabled = true;
       setText('ai-msg', '讀取模型清單中…');
+      hideCert();
       callNative('aiModels', [u, key.value.trim()]).then(function (body) {
         var d = JSON.parse(body);
         var ids = (d.data || d.models || []).map(function (m) { return typeof m === 'string' ? m : (m.id || m.name || m.model); }).filter(Boolean);
@@ -1749,7 +1792,12 @@
         setText('ai-msg', '找到 ' + ids.length + ' 個模型，選好後按「測試並套用」');
       }).catch(function (e) {
         lastLoaded = '';
-        setText('ai-msg', '⚠️ ' + (e.message || '讀取失敗'));
+        if (/CERT_UNTRUSTED/.test(e.message)) {
+          setText('ai-msg', '⚠️ 伺服器憑證無法驗證（可能是自簽憑證），請確認下方指紋');
+          certFlow(u, function () { loadModels(false); });
+        } else {
+          setText('ai-msg', '⚠️ ' + errText(e));
+        }
       }).then(function () { load.disabled = false; });
     }
     paint();
@@ -1769,7 +1817,12 @@
         paint();
         ghRefresh();
       }).catch(function (e) {
-        setText('ai-msg', '⚠️ 測試失敗，未套用：' + (e.message || '沒有回應'));
+        if (/CERT_UNTRUSTED/.test(e.message)) {
+          setText('ai-msg', '⚠️ 伺服器憑證無法驗證（可能是自簽憑證），請確認下方指紋');
+          certFlow(u, function () { test.onclick(); });
+        } else {
+          setText('ai-msg', '⚠️ 測試失敗，未套用：' + errText(e));
+        }
       }).then(function () { test.disabled = false; });
     };
     if (clear) clear.onclick = function () {
@@ -1778,6 +1831,7 @@
       key.value = '';
       model.innerHTML = '<option value="">先按「讀取模型」</option>';
       setText('ai-msg', '');
+      hideCert();
       showToast('已清除本地 AI 設定');
       paint();
       ghRefresh();
