@@ -47,7 +47,6 @@ APP_CSS = """
   <style>
     #tab-settings .t-card { min-width: 0; overflow-wrap: anywhere; }
     #tab-settings select { text-overflow: ellipsis; }
-    html, body { overflow-x: hidden; }
   </style>
   <!-- Android App styles (injected by scripts/prepare_web.py) -->
   <style>
