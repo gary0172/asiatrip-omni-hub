@@ -150,6 +150,65 @@ SETTINGS_SECTION = f"""
                 class="inline-flex items-center gap-1 text-xs font-bold text-indigo-500">還沒有金鑰？免費註冊 SerpApi ↗</a>
             </div>
 
+            <div class="t-card border rounded-2xl p-5 space-y-3 md:col-span-2">
+              <h3 class="font-extrabold t-text-primary">🗺️ Google 地點 API（飯店清單、評分、評論數）</h3>
+              <p class="text-xs t-text-secondary leading-relaxed">
+                設定後，飯店「Google 全區搜尋」優先改用 Google 地點 API（每月約 1,000 次免費），SerpApi 只用在查房價、星級篩選與最低價排序。
+                資料順序：本地 AI（解讀需求、挑選）→ Google 地點 API（清單與評分）→ SerpApi（價格）。
+              </p>
+              <div class="flex items-center justify-between gap-2 text-sm">
+                <span class="t-text-secondary">目前狀態</span>
+                <span id="places-key-status" class="font-bold t-text-primary text-right">—</span>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input type="password" id="places-key-input" autocomplete="off" placeholder="貼上 Google API 金鑰"
+                  class="t-input flex-1 rounded-xl border px-3.5 py-2.5 text-sm font-semibold outline-none" />
+                <div class="flex gap-2">
+                  <button id="places-key-save" type="button" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-extrabold">測試並儲存</button>
+                  <button id="places-key-clear" type="button" class="hidden flex-1 sm:flex-none px-4 py-2.5 rounded-xl t-subtle border t-text-secondary text-sm font-bold">清除</button>
+                </div>
+              </div>
+              <p id="places-key-msg" class="text-xs font-semibold text-indigo-500 min-h-[1rem]"></p>
+              <details class="text-xs t-text-secondary">
+                <summary class="font-bold cursor-pointer text-indigo-500">如何申請並限制金鑰（建議）</summary>
+                <ol class="list-decimal pl-5 mt-2 space-y-1 leading-relaxed">
+                  <li>到 Google Cloud 建立專案並綁定帳單（免費額度內不收費）。</li>
+                  <li>啟用「Places API (New)」。</li>
+                  <li>建立 API 金鑰，「應用程式限制」選 Android 應用程式：套件名稱 <b>com.gary0172.asiatrip</b>，SHA-1 <b class="break-all">62:B3:A5:AC:6B:3D:05:AE:60:D0:DA:71:72:7D:B2:65:3A:1D:AF:AF</b>。</li>
+                  <li>「API 限制」只勾 Places API (New)。</li>
+                  <li>到「配額」把每日請求上限設低（例如 30 次），就不會超出免費額度。</li>
+                </ol>
+                <a href="https://console.cloud.google.com/google/maps-apis/credentials" target="_blank" rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 mt-2 font-bold text-indigo-500">開啟 Google Cloud 金鑰頁 ↗</a>
+              </details>
+            </div>
+
+            <div class="t-card border rounded-2xl p-5 space-y-3 md:col-span-2">
+              <h3 class="font-extrabold t-text-primary">🤖 本地 AI（OpenAI 相容，例如 llama.cpp）</h3>
+              <p class="text-xs t-text-secondary leading-relaxed">
+                用來解讀你描述的住宿需求、從搜尋結果挑選推薦飯店，不消耗 Google 與 SerpApi 額度。AI 不提供價格與評分，這些仍來自 Google。只接受 https 網址。
+              </p>
+              <div class="flex items-center justify-between gap-2 text-sm">
+                <span class="t-text-secondary">目前狀態</span>
+                <span id="ai-status" class="font-bold t-text-primary text-right">—</span>
+              </div>
+              <input type="url" id="ai-url" autocomplete="off" placeholder="https://你的主機:8080（可含或不含 /v1）"
+                class="t-input w-full rounded-xl border px-3.5 py-2.5 text-sm font-semibold outline-none" />
+              <input type="password" id="ai-key" autocomplete="off" placeholder="API Key（沒有設定可留空；留空會沿用已儲存的）"
+                class="t-input w-full rounded-xl border px-3.5 py-2.5 text-sm font-semibold outline-none" />
+              <div class="flex gap-2">
+                <button id="ai-load-models" type="button" class="shrink-0 px-4 py-2.5 rounded-xl t-subtle border t-text-secondary text-sm font-bold">讀取模型</button>
+                <select id="ai-model" class="t-input flex-1 min-w-0 rounded-xl border px-3 py-2.5 text-sm font-semibold outline-none">
+                  <option value="">先按「讀取模型」</option>
+                </select>
+              </div>
+              <div class="flex gap-2">
+                <button id="ai-test-save" type="button" class="flex-1 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-extrabold">測試並套用</button>
+                <button id="ai-clear" type="button" class="hidden px-4 py-2.5 rounded-xl t-subtle border t-text-secondary text-sm font-bold">清除</button>
+              </div>
+              <p id="ai-msg" class="text-xs font-semibold text-indigo-500 min-h-[1rem]"></p>
+            </div>
+
             <div class="t-card border rounded-2xl p-5 space-y-2 md:col-span-2">
               <h3 class="font-extrabold t-text-primary">ℹ️ 關於</h3>
               <p class="text-sm t-text-secondary">AsiaTrip Omni Hub 亞洲機酒比價中心</p>

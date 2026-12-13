@@ -36,6 +36,28 @@
     try { return hasBridge && B.hasFlightKey(); } catch (e) { return false; }
   }
 
+  function placesEnabled() {
+    try { return hasBridge && !!B.hasPlacesKey && B.hasPlacesKey(); } catch (e) { return false; }
+  }
+
+  function aiConfig() {
+    try { return hasBridge && B.aiGetConfig ? JSON.parse(B.aiGetConfig()) || {} : {}; } catch (e) { return {}; }
+  }
+
+  function aiEnabled() {
+    return !!aiConfig().enabled;
+  }
+
+  /** 呼叫本地 AI，回傳文字（去掉推理模型的 <think> 區塊）。 */
+  function aiChat(messages, maxTokens) {
+    return callNative('aiChat', [JSON.stringify(messages), maxTokens]).then(function (body) {
+      var d = JSON.parse(body);
+      var m = d.choices && d.choices[0] && d.choices[0].message;
+      var text = m ? (m.content || '') : '';
+      return String(text).replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^[\s\S]*<\/think>/, '').trim();
+    });
+  }
+
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -72,6 +94,9 @@
   function friendlyError(msg) {
     msg = String(msg || '');
     if (/invalid api key/i.test(msg)) return 'SerpApi 金鑰無效，請到「⚙️ 設定」重新輸入';
+    if (/api key not valid|API_KEY_INVALID/i.test(msg)) return 'Google API 金鑰無效，請到「⚙️ 設定」重新輸入';
+    if (/RESOURCE_EXHAUSTED|quota/i.test(msg)) return '已達 Google API 配額上限，請明天再試或調整配額';
+    if (/blocked|has not been used|PERMISSION_DENIED|not authorized/i.test(msg)) return 'Google 金鑰沒有權限：請確認已啟用 Places API (New) 及 Android 限制設定';
     if (/run out of searches|plan.*limit|searches.*left/i.test(msg)) return '本月 SerpApi 查詢次數已用完';
     if (/timed? ?out|failed to connect|unable to resolve|network/i.test(msg)) return '網路連線失敗，請稍後再試';
     return msg || '查詢失敗';
@@ -125,7 +150,7 @@
     if (cached) return Promise.resolve(cached);
     if (live.loading[key]) return live.loading[key];
     delete live.errors[key];
-    var p = callNative('flightSearch', [key]).then(function (body) {
+    var p = callNative(params.kind === 'places' ? 'placesSearch' : 'flightSearch', [key]).then(function (body) {
       var data = JSON.parse(body);
       if (data.error) {
         if (/hasn't returned any results|no results/i.test(data.error)) {
@@ -995,7 +1020,10 @@
     loadingFirst: false,
     error: '',
     expanded: {},   // propertyKey -> { status, data, msg }
-    byKey: {}
+    byKey: {},
+    aiFailed: {},   // 本次開啟 App 時 AI 解讀失敗的文字
+    aiPicks: null,  // { status, need, items:[{key, name, reason}], msg }
+    loadingText: ''
   };
   try { gh.mode = localStorage.getItem(GH_MODE_KEY) === 'google' ? 'google' : 'curated'; } catch (e) { }
 
@@ -1006,13 +1034,47 @@
 
   function ghArea() {
     var typed = ghVal('gh-area').trim();
-    if (typed) return typed;
+    if (typed) return aiAreaMap()[typed] || typed;
     var city = ghVal('hotel-city');
     if (!city || city === 'ALL') return '';
     return CITY_QUERY[city] || city;
   }
 
+  var RATING_MIN = { '7': 3.5, '8': 4, '9': 4.5 };
+  var AI_AREA_KEY = 'asiatrip-ai-area';
+
+  /** 資料來源：places（Google 地點 API）/ serp（SerpApi）/ need-serp / none。 */
+  function ghSource() {
+    var needSerp = !!ghVal('gh-class') || ghVal('gh-sort') === '3';
+    if (placesEnabled() && !needSerp) return 'places';
+    if (liveEnabled()) return 'serp';
+    return placesEnabled() ? 'need-serp' : 'none';
+  }
+
+  function aiAreaMap() {
+    try { return JSON.parse(localStorage.getItem(AI_AREA_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+
+  /** 像「沖繩海邊適合親子」這種描述才交給 AI 解讀；單純地名直接搜尋。 */
+  function ghNeedsAi(t) {
+    return t.length > 6 || /[\s，,、。]|適合|附近|靠近|海邊|海景|親子|便宜|溫泉|安靜|方便/.test(t);
+  }
+
+  function ghNextToken(d) {
+    return (d && ((d.serpapi_pagination && d.serpapi_pagination.next_page_token) || d.nextPageToken)) || '';
+  }
+
+  function ghWithToken(base, tok) {
+    return Object.assign({}, base, base.kind === 'places' ? { pageToken: tok } : { next_page_token: tok });
+  }
+
   function ghBaseParams() {
+    if (ghSource() === 'places') {
+      var q = { kind: 'places', textQuery: ghArea() + ' 飯店' };
+      var r = RATING_MIN[ghVal('gh-rating')];
+      if (r) q.minRating = r;
+      return q;
+    }
     var p = {
       engine: 'google_hotels', q: ghArea() + ' 飯店', currency: 'TWD', hl: 'zh-TW', gl: 'tw', adults: '2',
       check_in_date: ghVal('hotel-checkin'), check_out_date: ghVal('hotel-checkout')
@@ -1034,25 +1096,24 @@
       var d = cacheGet(JSON.stringify(params));
       if (!d) break;
       pages.push(d);
-      var tok = d.serpapi_pagination && d.serpapi_pagination.next_page_token;
+      var tok = ghNextToken(d);
       if (!tok) break;
-      params = Object.assign({}, base, { next_page_token: tok });
+      params = ghWithToken(base, tok);
     }
     return pages;
   }
 
   function ghNextParams(base, pages) {
-    var last = pages[pages.length - 1];
-    var tok = last && last.serpapi_pagination && last.serpapi_pagination.next_page_token;
-    return tok ? Object.assign({}, base, { next_page_token: tok }) : null;
+    var tok = ghNextToken(pages[pages.length - 1]);
+    return tok ? ghWithToken(base, tok) : null;
   }
 
   function ghProps(pages) {
     var seen = {};
     var out = [];
     pages.forEach(function (d) {
-      (d.properties || []).forEach(function (p) {
-        var k = p.property_token || p.name;
+      (d.properties || (d.places || []).map(placeToProp)).forEach(function (p) {
+        var k = p.property_token || p.place_id || p.name;
         if (!k || seen[k]) return;
         seen[k] = true;
         p.__key = String(k).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60) || ('p' + out.length);
@@ -1060,6 +1121,24 @@
       });
     });
     return out;
+  }
+
+  function placeToProp(x) {
+    return {
+      __src: 'places', name: (x.displayName && x.displayName.text) || '', place_id: x.id,
+      overall_rating: x.rating, reviews: x.userRatingCount, address: x.formattedAddress, maps: x.googleMapsUri
+    };
+  }
+
+  /** 已載入的飯店 → 評論數篩選 → 排序（Google 地點 API 沒有排序參數，在手機上排）。 */
+  function ghList(pages, base) {
+    var list = ghProps(pages).filter(function (p) { return !gh.minReviews || (p.reviews || 0) >= gh.minReviews; });
+    if (base.kind === 'places') {
+      var sort = ghVal('gh-sort');
+      if (sort === '13') list.sort(function (a, b) { return (b.reviews || 0) - (a.reviews || 0); });
+      if (sort === '8') list.sort(function (a, b) { return (b.overall_rating || 0) - (a.overall_rating || 0) || (b.reviews || 0) - (a.reviews || 0); });
+    }
+    return list;
   }
 
   function nightsCount() {
@@ -1076,24 +1155,29 @@
     var saveId = 'gh-' + p.__key;
     var saved = state.watchlist.hotels.some(function (x) { return x.id === saveId; });
     var amen = (p.amenities || []).slice(0, 4);
-    var maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.name + ' ' + ghArea());
+    var maps = p.maps || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.name + ' ' + ghArea());
+    var pickIdx = gh.aiPicks && gh.aiPicks.items ? gh.aiPicks.items.findIndex(function (x) { return x.key === p.__key; }) : -1;
     var exp = gh.expanded[p.__key];
     var btn = 'px-3 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 ';
-    return '<div class="t-card rounded-3xl border overflow-hidden">' +
+    return '<div id="gh-card-' + p.__key + '" class="t-card rounded-3xl border overflow-hidden' + (pickIdx >= 0 ? ' ring-2 ring-indigo-500' : '') + '">' +
       '<div class="flex gap-3 p-3 sm:p-4">' +
         (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" class="w-24 h-24 sm:w-32 sm:h-28 rounded-2xl object-cover shrink-0 bg-slate-200" />'
              : '<div class="w-24 h-24 sm:w-32 sm:h-28 rounded-2xl t-subtle border flex items-center justify-center text-3xl shrink-0">🏨</div>') +
         '<div class="min-w-0 flex-1 space-y-1.5">' +
+          (pickIdx >= 0 ? '<span class="inline-block px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[0.625rem] font-extrabold">🤖 AI 推薦 #' + (pickIdx + 1) + '</span>' : '') +
           '<h4 class="text-sm sm:text-base font-extrabold t-text-primary leading-snug">' + esc(p.name) + '</h4>' +
           '<div class="flex flex-wrap items-center gap-1.5 text-[0.6875rem] font-bold">' +
             (p.overall_rating != null ? '<span class="px-2 py-0.5 rounded-md bg-amber-400 text-slate-900">Google ' + Number(p.overall_rating).toFixed(1) + ' ★</span>' : '') +
             (p.reviews ? '<span class="t-text-secondary">' + Number(p.reviews).toLocaleString('zh-TW') + ' 則評論</span>' : '<span class="t-text-muted">尚無評論數</span>') +
             (stars ? '<span class="px-1.5 py-0.5 rounded-md t-subtle border t-text-secondary">' + stars + ' 星級</span>' : '') +
           '</div>' +
+          (p.address ? '<div class="text-[0.6875rem] t-text-muted line-clamp-2">📍 ' + esc(p.address) + '</div>' : '') +
           (amen.length ? '<div class="text-[0.6875rem] t-text-muted truncate">' + esc(amen.join(' · ')) + '</div>' : '') +
           '<div class="flex items-end justify-between gap-2 pt-1">' +
-            '<div><div class="text-[0.625rem] font-semibold t-text-muted">每晚最低（2 位成人）</div>' +
-              '<div class="text-lg font-extrabold text-indigo-500">' + (typeof price === 'number' ? formatTWD(price) : '—') + '</div></div>' +
+            (p.__src === 'places'
+              ? '<div class="text-[0.6875rem] font-semibold t-text-muted">按「💰 比價」查詢各網站房價</div>'
+              : '<div><div class="text-[0.625rem] font-semibold t-text-muted">每晚最低（2 位成人）</div>' +
+                '<div class="text-lg font-extrabold text-indigo-500">' + (typeof price === 'number' ? formatTWD(price) : '—') + '</div></div>') +
           '</div>' +
         '</div>' +
       '</div>' +
@@ -1112,9 +1196,14 @@
     if (exp.status === 'error') return '<p class="text-xs font-bold text-rose-500">⚠️ ' + esc(exp.msg) + '</p>';
     var src = exp.data || p;
     var prices = hotelPrices(src);
-    if (!prices.length) return '<p class="text-xs t-text-muted">Google 未提供此日期的訂房網站房價</p>';
+    var low = src.rate_per_night && src.rate_per_night.extracted_lowest;
+    if (!prices.length && typeof low === 'number') prices = [{ source: 'Google 飯店最低價', price: low, link: src.link }];
+    var matched = exp.matched && exp.matched !== p.name
+      ? '<div class="text-[0.6875rem] t-text-muted">Google 飯店對應：' + esc(exp.matched) + '</div>' : '';
+    if (exp.notFound) return '<p class="text-xs t-text-muted">Google 飯店找不到這間飯店的房價</p>';
+    if (!prices.length) return matched + '<p class="text-xs t-text-muted">Google 未提供此日期的訂房網站房價</p>';
     var min = prices[0].price;
-    return '<div class="rounded-2xl t-subtle border p-3 space-y-2">' +
+    return '<div class="rounded-2xl t-subtle border p-3 space-y-2">' + matched +
       '<div class="text-[0.6875rem] font-bold t-text-muted">訂房網站房價排行（每晚，' + nightsCount() + ' 晚）</div>' +
       prices.slice(0, 10).map(function (x, i) {
         var diff = x.price - min;
@@ -1138,9 +1227,13 @@
     var box = document.getElementById('gh-results');
     if (!box) return;
     gh.byKey = {};
-    if (!liveEnabled()) {
+    ghUpdateSrc();
+    var src = ghSource();
+    if (src === 'none' || src === 'need-serp') {
       box.innerHTML = '<div class="t-card rounded-3xl border p-8 text-center space-y-3"><div class="text-4xl">🔑</div>' +
-        '<p class="font-bold t-text-primary">Google 全區搜尋需要 SerpApi 金鑰</p>' +
+        '<p class="font-bold t-text-primary">' + (src === 'none'
+          ? 'Google 全區搜尋需要 Google 地點 API 或 SerpApi 金鑰'
+          : '飯店星級篩選與「最低價」排序需要 SerpApi 金鑰；改回「不限」或其他排序即可用 Google 地點 API') + '</p>' +
         (hasBridge ? '<button onclick="__live.goSettings()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">前往設定</button>'
                    : '<p class="text-xs t-text-muted">此功能僅在 Android App 中提供</p>') + '</div>';
       return;
@@ -1148,46 +1241,82 @@
     var base = ghBaseParams();
     var pages = ghArea() ? ghPages(base) : [];
     if (!pages.length) {
-      var msg = gh.loadingFirst ? spinner('正在搜尋 Google 飯店…')
+      var msg = gh.loadingFirst ? spinner(gh.loadingText || '正在搜尋飯店…')
         : (gh.error ? '<p class="font-bold text-rose-500">⚠️ ' + esc(gh.error) + '</p>' : '');
       box.innerHTML = '<div class="t-card rounded-3xl border p-8 text-center space-y-3">' +
         (msg || '<div class="text-4xl">🔍</div><p class="font-bold t-text-primary">' +
           (ghArea() ? '按「搜尋 Google 飯店」列出「' + esc(ghArea()) + '」的飯店' : '請在上方選擇城市，或輸入地區名稱') + '</p>' +
-          '<p class="text-xs t-text-muted">每次搜尋約 20 間、使用 1 次額度；評論數篩選不耗額度</p>') +
+          '<p class="text-xs t-text-muted">' + (src === 'places' ? '使用 Google 地點 API 免費額度，每次約 20 間' : '使用 SerpApi，每次約 20 間、1 次額度') + '；評論數篩選不耗額度</p>') +
         '</div>';
       return;
     }
     var all = ghProps(pages);
-    var list = all.filter(function (p) { return !gh.minReviews || (p.reviews || 0) >= gh.minReviews; });
+    var list = ghList(pages, base);
+    var isPlaces = base.kind === 'places';
     var next = ghNextParams(base, pages);
     var fetched = new Date(Math.min.apply(null, pages.map(function (d) { return d.__fetchedAt; })));
     var hh = ('0' + fetched.getHours()).slice(-2) + ':' + ('0' + fetched.getMinutes()).slice(-2);
     box.innerHTML =
       '<div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl t-emerald-soft border px-4 py-2.5 text-xs font-bold">' +
-        '<span>✅ Google 飯店 · 「' + esc(ghArea()) + '」顯示 ' + list.length + ' / 已載入 ' + all.length + ' 間 · ' + hh + '</span>' +
+        '<span>✅ ' + (isPlaces ? 'Google 地點' : 'Google 飯店（SerpApi）') + ' · 「' + esc(ghArea()) + '」顯示 ' + list.length + ' / 已載入 ' + all.length + ' 間 · ' + hh + '</span>' +
         '<button onclick="__live.ghSearch(true)" class="underline">🔄 重新搜尋</button>' +
       '</div>' +
+      ghPicksHTML() +
       (list.length
         ? '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">' + list.map(ghCardHTML).join('') + '</div>'
         : '<div class="t-card rounded-3xl border p-8 text-center text-sm t-text-muted">已載入的飯店中沒有符合評論數條件的，可放寬條件或載入更多</div>') +
       (next
         ? '<button onclick="__live.ghMore()" class="w-full py-3 rounded-2xl t-card border text-sm font-extrabold text-indigo-500"' + (gh.loadingMore ? ' disabled' : '') + '>' +
-            (gh.loadingMore ? '載入中…' : '⬇️ 載入更多飯店（約 20 間，使用 1 次額度）') + '</button>'
-        : '<p class="text-center text-xs t-text-muted py-2">已載入全部搜尋結果</p>');
+            (gh.loadingMore ? '載入中…' : '⬇️ 載入更多飯店（約 20 間，' + (isPlaces ? 'Google 地點免費額度' : '使用 1 次 SerpApi 額度') + '）') + '</button>'
+        : '<p class="text-center text-xs t-text-muted py-2">已載入全部搜尋結果' + (isPlaces ? '（Google 地點最多 60 間）' : '') + '</p>') +
+      (isPlaces ? '<p class="text-center text-[0.625rem] t-text-muted">資料來源：Google Maps</p>' : '');
   }
 
   api.ghSearch = function (force) {
-    if (!liveEnabled()) { ghRender(); return; }
+    var src = ghSource();
+    if (src === 'none' || src === 'need-serp') { ghRender(); return; }
     if (!ghArea()) { showToast('請先選擇城市或輸入地區'); return; }
+    // 描述式的地區先交給本地 AI 解讀成搜尋關鍵字（結果存在手機，下次不再問）
+    var typed = ghVal('gh-area').trim();
+    if (typed && aiEnabled() && ghNeedsAi(typed) && !aiAreaMap()[typed] && !gh.aiFailed[typed]) {
+      gh.loadingFirst = true;
+      gh.loadingText = '🤖 本地 AI 正在解讀「' + typed + '」…';
+      ghRender();
+      aiChat([
+        { role: 'system', content: '你是旅遊住宿搜尋助手。使用者會描述想住的地方或需求，請轉成在 Google 地圖搜尋飯店用的簡短關鍵字：以地名為主，可加一兩個特色詞（例如：恩納村 海景）。不要加「飯店」。只輸出 JSON：{"query":"關鍵字"}' },
+        { role: 'user', content: typed }
+      ], 512).then(function (text) {
+        var q = '';
+        var m = text.match(/\{[\s\S]*\}/);
+        try { q = m ? String(JSON.parse(m[0]).query || '') : ''; } catch (e) { }
+        if (!q) q = text.split('\n')[0];
+        q = q.replace(/["「」{}]/g, '').replace(/飯店|酒店|住宿/g, '').trim().slice(0, 40);
+        if (!q) throw new Error('AI 沒有回傳關鍵字');
+        var map = aiAreaMap();
+        map[typed] = q;
+        var keys = Object.keys(map);
+        if (keys.length > 50) delete map[keys[0]];
+        try { localStorage.setItem(AI_AREA_KEY, JSON.stringify(map)); } catch (e) { }
+      }).catch(function (e) {
+        gh.aiFailed[typed] = true;
+        showToast('本地 AI 無法使用，改用原文搜尋（' + e.message + '）');
+      }).then(function () {
+        gh.loadingFirst = false;
+        gh.loadingText = '';
+        api.ghSearch(force);
+      });
+      return;
+    }
     var base = ghBaseParams();
-    if (!base.check_in_date || !base.check_out_date) { showToast('請先選擇入住與退房日期'); return; }
+    if (base.kind !== 'places' && (!base.check_in_date || !base.check_out_date)) { showToast('請先選擇入住與退房日期'); return; }
+    gh.aiPicks = null;
     if (force) {
       var pg = ghPages(base);
       var params = base;
       pg.forEach(function (d) {
         cacheDrop(JSON.stringify(params));
-        var tok = d.serpapi_pagination && d.serpapi_pagination.next_page_token;
-        if (tok) params = Object.assign({}, base, { next_page_token: tok });
+        var tok = ghNextToken(d);
+        if (tok) params = ghWithToken(base, tok);
       });
     }
     var wasCached = !!cacheGet(JSON.stringify(base));
@@ -1196,7 +1325,7 @@
     gh.expanded = {};
     ghRender();
     apiSearch(base).then(function () {
-      showToast(wasCached ? '已顯示 3 小時內的搜尋結果（未使用額度）' : '已取得 Google 飯店搜尋結果 🏨');
+      showToast(wasCached ? '已顯示 3 小時內的搜尋結果（未使用額度）' : '已取得飯店搜尋結果 🏨');
     }).catch(function (e) {
       gh.error = friendlyError(e.message);
     }).then(function () {
@@ -1225,6 +1354,32 @@
     var p = gh.byKey[key];
     if (!p) return;
     if (gh.expanded[key]) { delete gh.expanded[key]; ghRender(); return; }
+    // 來自 Google 地點 API 的飯店：用名稱向 SerpApi 查房價（1 次額度，3 小時內不重複計算）
+    if (p.__src === 'places') {
+      if (!liveEnabled()) { showToast('查房價需要 SerpApi 金鑰，請到「⚙️ 設定」填入'); return; }
+      var ci = ghVal('hotel-checkin'), co = ghVal('hotel-checkout');
+      if (!ci || !co) { showToast('請先選擇入住與退房日期'); return; }
+      var pe = { status: 'loading' };
+      gh.expanded[key] = pe;
+      ghRender();
+      apiSearch({
+        engine: 'google_hotels', q: p.name, currency: 'TWD', hl: 'zh-TW', gl: 'tw', adults: '2',
+        check_in_date: ci, check_out_date: co
+      }).then(function (d) {
+        var pr = pickProperty(d);
+        pe.status = 'done';
+        pe.data = pr || {};
+        pe.notFound = !pr;
+        pe.matched = pr && pr.name;
+      }).catch(function (e) {
+        pe.status = 'error';
+        pe.msg = friendlyError(e.message);
+      }).then(function () {
+        if (gh.expanded[key] === pe) ghRender();
+        refreshQuota();
+      });
+      return;
+    }
     // 搜尋結果本身已含各網站房價時直接顯示，不再花額度
     if (hotelPrices(p).length > 1 || !p.property_token) {
       gh.expanded[key] = { status: 'done', data: null };
@@ -1258,12 +1413,13 @@
       state.watchlist.hotels.splice(idx, 1);
       showToast('已從收藏移除 ' + p.name);
     } else {
-      var prices = hotelPrices(p);
-      var low = p.rate_per_night && p.rate_per_night.extracted_lowest;
+      var ex = gh.expanded[key] && gh.expanded[key].data;
+      var prices = hotelPrices(ex || p);
+      var low = (ex || p).rate_per_night && (ex || p).rate_per_night.extracted_lowest;
       state.watchlist.hotels.push({
         id: id, name: p.name, city: ghArea(),
         lowestPrice: typeof low === 'number' ? low : (prices[0] ? prices[0].price : 0),
-        sourceLabel: prices[0] ? prices[0].source : 'Google 飯店'
+        sourceLabel: prices[0] ? prices[0].source : (p.__src === 'places' ? 'Google 地點（尚未查價）' : 'Google 飯店')
       });
       showToast('已將 ' + p.name + ' 加入收藏與預算');
     }
@@ -1271,6 +1427,96 @@
     ghRender();
     if (state.activeTab === 'budget') renderWatchlistAndBudget();
   };
+
+  function ghPicksHTML() {
+    var a = gh.aiPicks;
+    if (!a) return '';
+    if (a.status === 'loading') return '<div class="t-card rounded-3xl border p-4">' + spinner('🤖 本地 AI 正在依「' + esc(a.need) + '」挑選…') + '</div>';
+    if (a.status === 'error') return '<div class="t-card rounded-3xl border p-4 text-xs font-bold text-rose-500">⚠️ AI 挑選失敗：' + esc(a.msg) + '</div>';
+    if (!a.items.length) return '<div class="t-card rounded-3xl border p-4 text-xs t-text-muted">🤖 AI 沒有找到符合「' + esc(a.need) + '」的飯店</div>';
+    return '<div class="rounded-3xl border border-indigo-500/40 bg-indigo-500/5 p-4 space-y-2">' +
+      '<div class="flex items-center justify-between gap-2"><div class="text-sm font-extrabold t-text-primary">🤖 AI 推薦（依「' + esc(a.need) + '」）</div>' +
+        '<button onclick="__live.ghAiClear()" class="text-[0.6875rem] font-bold underline t-text-secondary">清除</button></div>' +
+      a.items.map(function (x, i) {
+        return '<button onclick="__live.ghGoto(\'' + x.key + '\')" class="w-full text-left rounded-2xl t-card border px-3 py-2 flex gap-2 items-start">' +
+          '<span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[0.625rem] font-extrabold flex items-center justify-center shrink-0 mt-0.5">' + (i + 1) + '</span>' +
+          '<span class="min-w-0"><span class="block text-xs font-extrabold t-text-primary">' + esc(x.name) + '</span>' +
+          '<span class="block text-[0.6875rem] t-text-secondary">' + esc(x.reason) + '</span></span></button>';
+      }).join('') +
+      '<p class="text-[0.625rem] t-text-muted">AI 只依已載入飯店的名稱、地址、評分、評論數判斷；價格請按各飯店的「💰 比價」。</p>' +
+    '</div>';
+  }
+
+  api.ghAiPick = function () {
+    var needEl = document.getElementById('gh-ai-need');
+    var need = needEl ? needEl.value.trim() : '';
+    if (!need) { showToast('請先輸入你的需求'); return; }
+    var base = ghBaseParams();
+    var pages = ghArea() ? ghPages(base) : [];
+    var list = pages.length ? ghList(pages, base).slice(0, 60) : [];
+    if (!list.length) { showToast('請先搜尋飯店，AI 會從結果中挑選'); return; }
+    var lines = list.map(function (p, i) {
+      var low = p.rate_per_night && p.rate_per_night.extracted_lowest;
+      return (i + 1) + '. ' + p.name + ' | 評分 ' + (p.overall_rating != null ? p.overall_rating : '-') + ' | 評論 ' + (p.reviews || 0) +
+        (p.address ? ' | ' + p.address : '') + (typeof low === 'number' ? ' | 每晚約 NT$' + low : '');
+    }).join('\n');
+    var picks = { status: 'loading', need: need, items: [] };
+    gh.aiPicks = picks;
+    ghRender();
+    aiChat([
+      { role: 'system', content: '你是飯店推薦助手。只能從使用者提供的清單中挑選，不可編造飯店、評分或價格。依需求挑出最多 5 間，由最推薦排起。只輸出 JSON 陣列：[{"n":清單編號,"reason":"20 字內的繁體中文理由"}]' },
+      { role: 'user', content: '需求：' + need + '\n地區：' + ghArea() + '\n清單：\n' + lines }
+    ], 1500).then(function (text) {
+      var m = text.match(/\[[\s\S]*\]/);
+      if (!m) throw new Error('AI 回覆格式不正確');
+      var seen = {};
+      picks.items = JSON.parse(m[0]).map(function (x) {
+        var n = parseInt(x && x.n, 10);
+        var p = list[n - 1];
+        if (!p || seen[n]) return null;
+        seen[n] = true;
+        return { key: p.__key, name: p.name, reason: String(x.reason || '').slice(0, 60) };
+      }).filter(Boolean).slice(0, 5);
+      picks.status = 'done';
+    }).catch(function (e) {
+      picks.status = 'error';
+      picks.msg = e.message || 'AI 無回應';
+    }).then(function () {
+      if (gh.aiPicks === picks) ghRender();
+    });
+  };
+
+  api.ghAiClear = function () { gh.aiPicks = null; ghRender(); };
+
+  api.ghGoto = function (key) {
+    var el = document.getElementById('gh-card-' + key);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  /** 依目前條件顯示會用哪個資料來源、AI 解讀結果與 AI 挑選區塊。 */
+  function ghUpdateSrc() {
+    var src = ghSource();
+    var btn = document.getElementById('gh-search-btn');
+    if (btn) btn.textContent = src === 'places' ? '🔍 搜尋飯店（Google 地點 API・免費額度）'
+      : src === 'serp' ? '🔍 搜尋 Google 飯店（SerpApi 1 次額度）' : '🔍 搜尋飯店';
+    var note = document.getElementById('gh-src-note');
+    if (note) {
+      note.textContent = src === 'places'
+        ? '資料來源：Google 地點 API。評分在 Google 篩選，評論數與排序在手機上處理；房價按「💰 比價」才查（SerpApi）。'
+        : src === 'serp'
+          ? '資料來源：SerpApi。評分、星級、排序由 Google 篩選（換條件需重新搜尋）；評論數在手機上篩選，不耗額度。'
+          : '';
+    }
+    var typed = ghVal('gh-area').trim();
+    var mapped = typed && aiAreaMap()[typed];
+    var an = document.getElementById('gh-ai-note');
+    if (an) {
+      an.textContent = mapped && mapped !== typed ? '🤖 AI 解讀為：「' + mapped + '」（不準的話可改寫上方文字）' : '';
+      an.classList.toggle('hidden', !an.textContent);
+    }
+    var box = document.getElementById('gh-ai-box');
+    if (box) box.classList.toggle('hidden', !aiEnabled());
+  }
 
   api.ghMode = function (mode) {
     gh.mode = mode === 'google' ? 'google' : 'curated';
@@ -1280,6 +1526,7 @@
 
   function ghApplyMode() {
     var g = gh.mode === 'google';
+    ghUpdateSrc();
     var on = 'flex-1 px-4 py-2.5 rounded-xl text-sm font-extrabold transition bg-indigo-600 text-white shadow-sm';
     var off = 'flex-1 px-4 py-2.5 rounded-xl text-sm font-extrabold transition t-text-secondary';
     var b1 = document.getElementById('gh-mode-curated'), b2 = document.getElementById('gh-mode-google');
@@ -1324,7 +1571,8 @@
     panel.innerHTML =
       '<div class="t-card rounded-3xl border p-5 sm:p-6 space-y-4">' +
         '<div><label for="gh-area" class="block text-xs font-bold t-text-muted uppercase tracking-wider mb-1.5">指定地區（選填）</label>' +
-          '<input id="gh-area" type="text" placeholder="例如：恩納村、石垣島、北谷；留空則使用上方城市" class="t-input w-full rounded-xl border px-3.5 py-2.5 text-sm font-semibold outline-none" /></div>' +
+          '<input id="gh-area" type="text" placeholder="例如：恩納村、石垣島；有本地 AI 時也可描述「沖繩海邊適合親子」" class="t-input w-full rounded-xl border px-3.5 py-2.5 text-sm font-semibold outline-none" />' +
+          '<p id="gh-ai-note" class="hidden mt-1.5 text-[0.6875rem] font-bold text-indigo-500"></p></div>' +
         '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">' +
           ghSelect('gh-sort', '排序', [['13', '最多評論'], ['3', '最低價'], ['8', '最高評分'], ['', 'Google 相關度']]) +
           ghSelect('gh-rating', 'Google 評分', [['', '不限'], ['7', '3.5 以上'], ['8', '4.0 以上'], ['9', '4.5 以上']]) +
@@ -1336,8 +1584,13 @@
             return '<button data-ghrev="' + r[0] + '" class="gh-rev-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer">' + r[1] + '</button>';
           }).join('') +
         '</div>' +
-        '<button onclick="__live.ghSearch(false)" class="w-full py-3 rounded-2xl bg-indigo-600 text-white text-sm font-extrabold">🔍 搜尋 Google 飯店（1 次額度）</button>' +
-        '<p class="text-[0.6875rem] t-text-muted">評分、星級、排序由 Google 篩選（換條件需重新搜尋）；評論數在手機上篩選，不耗額度。相同條件 3 小時內不重複計算。</p>' +
+        '<button id="gh-search-btn" onclick="__live.ghSearch(false)" class="w-full py-3 rounded-2xl bg-indigo-600 text-white text-sm font-extrabold">🔍 搜尋飯店</button>' +
+        '<p class="text-[0.6875rem] t-text-muted"><span id="gh-src-note"></span> 相同條件 3 小時內不重複計算。</p>' +
+        '<div id="gh-ai-box" class="hidden rounded-2xl t-subtle border p-3 space-y-2">' +
+          '<div class="text-xs font-extrabold t-text-primary">🤖 AI 幫我挑（本地 AI，不耗 Google／SerpApi 額度）</div>' +
+          '<div class="flex gap-2"><input id="gh-ai-need" type="text" placeholder="例如：近海灘、適合帶小孩、評價穩定" class="t-input flex-1 min-w-0 rounded-xl border px-3 py-2 text-sm font-semibold outline-none" />' +
+          '<button onclick="__live.ghAiPick()" class="shrink-0 px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-extrabold">挑選</button></div>' +
+        '</div>' +
       '</div>' +
       '<div id="gh-results" class="space-y-4"></div>';
     section.appendChild(panel);
@@ -1362,11 +1615,11 @@
     // 條件變更：有快取就直接顯示，沒有就提示按搜尋（不自動花額度）
     ['gh-sort', 'gh-rating', 'gh-class', 'hotel-city', 'hotel-checkin', 'hotel-checkout'].forEach(function (id) {
       var el = document.getElementById(id);
-      if (el) el.addEventListener('change', function () { gh.error = ''; gh.expanded = {}; if (gh.mode === 'google') ghRender(); });
+      if (el) el.addEventListener('change', function () { gh.error = ''; gh.expanded = {}; gh.aiPicks = null; if (gh.mode === 'google') ghRender(); });
     });
     var area = document.getElementById('gh-area');
     if (area) {
-      area.addEventListener('input', function () { gh.error = ''; if (gh.mode === 'google') ghRender(); });
+      area.addEventListener('input', function () { gh.error = ''; gh.aiPicks = null; if (gh.mode === 'google') ghRender(); });
       area.addEventListener('keydown', function (e) { if (e.key === 'Enter') { area.blur(); api.ghSearch(false); } });
     }
     ghApplyMode();
@@ -1403,4 +1656,134 @@
   }, true);
 
   window.addEventListener('DOMContentLoaded', initSettings);
+
+  function ghRefresh() {
+    if (gh.mode === 'google') ghRender(); else ghUpdateSrc();
+  }
+
+  function initPlacesSettings() {
+    var input = document.getElementById('places-key-input');
+    var save = document.getElementById('places-key-save');
+    var clear = document.getElementById('places-key-clear');
+    if (!input || !save) return;
+    function paint() {
+      var on = placesEnabled();
+      setText('places-key-status', on ? '✅ 已設定（' + B.getPlacesKeyHint() + '）' : '尚未設定');
+      if (clear) clear.classList.toggle('hidden', !on);
+    }
+    if (!hasBridge || !B.hasPlacesKey) {
+      setText('places-key-status', '僅在 Android App 中提供');
+      input.disabled = save.disabled = true;
+      return;
+    }
+    paint();
+    save.onclick = function () {
+      var k = input.value.trim();
+      if (k.length < 20) { showToast('請貼上完整的 Google API 金鑰'); return; }
+      save.disabled = true;
+      setText('places-key-msg', '測試金鑰中…（只查地點編號，不計入評分額度）');
+      callNative('placesTestSave', [k]).then(function () {
+        input.value = '';
+        setText('places-key-msg', '✅ 金鑰可用，已儲存');
+        showToast('已設定 Google 地點 API，飯店全區搜尋改用免費額度 🗺️');
+        paint();
+        ghRefresh();
+      }).catch(function (e) {
+        setText('places-key-msg', '⚠️ ' + friendlyError(e.message));
+      }).then(function () { save.disabled = false; });
+    };
+    if (clear) clear.onclick = function () {
+      B.clearPlacesKey();
+      setText('places-key-msg', '');
+      showToast('已清除 Google 地點 API 金鑰');
+      paint();
+      ghRefresh();
+    };
+  }
+
+  function initAiSettings() {
+    var url = document.getElementById('ai-url');
+    var key = document.getElementById('ai-key');
+    var model = document.getElementById('ai-model');
+    var load = document.getElementById('ai-load-models');
+    var test = document.getElementById('ai-test-save');
+    var clear = document.getElementById('ai-clear');
+    if (!url || !model || !load || !test) return;
+    if (!hasBridge || !B.aiGetConfig) {
+      setText('ai-status', '僅在 Android App 中提供');
+      [url, key, model, load, test].forEach(function (el) { if (el) el.disabled = true; });
+      return;
+    }
+    function paint() {
+      var c = aiConfig();
+      setText('ai-status', c.enabled ? '✅ 已套用：' + c.model + (c.hasKey ? '（金鑰 ' + c.keyHint + '）' : '') : '尚未設定');
+      if (clear) clear.classList.toggle('hidden', !c.enabled);
+      if (c.url && !url.value) url.value = c.url;
+      if (c.model && !Array.prototype.some.call(model.options, function (o) { return o.value === c.model; })) {
+        model.innerHTML = '<option value="' + esc(c.model) + '">' + esc(c.model) + '</option>';
+      }
+      if (c.model) model.value = c.model;
+    }
+    function validUrl() {
+      var u = url.value.trim();
+      if (!u) return '';
+      if (!/^https:\/\//i.test(u)) { setText('ai-msg', '⚠️ 只接受 https:// 開頭的網址'); return ''; }
+      return u;
+    }
+    var lastLoaded = '';
+    function loadModels(auto) {
+      var u = validUrl();
+      if (!u) { if (!auto) setText('ai-msg', '⚠️ 請輸入 https:// 開頭的網址'); return; }
+      var sig = u + '|' + key.value;
+      if (auto && sig === lastLoaded) return;
+      lastLoaded = sig;
+      load.disabled = true;
+      setText('ai-msg', '讀取模型清單中…');
+      callNative('aiModels', [u, key.value.trim()]).then(function (body) {
+        var d = JSON.parse(body);
+        var ids = (d.data || d.models || []).map(function (m) { return typeof m === 'string' ? m : (m.id || m.name || m.model); }).filter(Boolean);
+        if (!ids.length) throw new Error('伺服器沒有回傳任何模型');
+        var cur = aiConfig().model;
+        model.innerHTML = ids.map(function (id) { return '<option value="' + esc(id) + '">' + esc(id) + '</option>'; }).join('');
+        if (ids.indexOf(cur) >= 0) model.value = cur;
+        setText('ai-msg', '找到 ' + ids.length + ' 個模型，選好後按「測試並套用」');
+      }).catch(function (e) {
+        lastLoaded = '';
+        setText('ai-msg', '⚠️ ' + (e.message || '讀取失敗'));
+      }).then(function () { load.disabled = false; });
+    }
+    paint();
+    load.onclick = function () { loadModels(false); };
+    url.addEventListener('change', function () { loadModels(true); });
+    key.addEventListener('change', function () { if (url.value.trim()) loadModels(true); });
+    test.onclick = function () {
+      var u = validUrl();
+      if (!u) { setText('ai-msg', '⚠️ 請輸入 https:// 開頭的網址'); return; }
+      if (!model.value) { setText('ai-msg', '⚠️ 請先讀取並選擇模型'); return; }
+      test.disabled = true;
+      setText('ai-msg', '測試中…（只要求回覆幾個字）');
+      callNative('aiTestSave', [u, key.value.trim(), model.value]).then(function () {
+        key.value = '';
+        setText('ai-msg', '✅ 測試成功，已套用 ' + model.value);
+        showToast('本地 AI 已套用 🤖');
+        paint();
+        ghRefresh();
+      }).catch(function (e) {
+        setText('ai-msg', '⚠️ 測試失敗，未套用：' + (e.message || '沒有回應'));
+      }).then(function () { test.disabled = false; });
+    };
+    if (clear) clear.onclick = function () {
+      B.aiClear();
+      url.value = '';
+      key.value = '';
+      model.innerHTML = '<option value="">先按「讀取模型」</option>';
+      setText('ai-msg', '');
+      showToast('已清除本地 AI 設定');
+      paint();
+      ghRefresh();
+    };
+  }
+
+  window.addEventListener('DOMContentLoaded', initPlacesSettings);
+  window.addEventListener('DOMContentLoaded', initAiSettings);
 })();

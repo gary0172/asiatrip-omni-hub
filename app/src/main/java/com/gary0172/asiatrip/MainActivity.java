@@ -39,6 +39,8 @@ public class MainActivity extends Activity {
     private boolean isDark = false;
     private UpdateManager updater;
     private FlightApi flightApi;
+    private PlacesApi placesApi;
+    private LocalAi localAi;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -73,6 +75,8 @@ public class MainActivity extends Activity {
 
         updater = new UpdateManager(this);
         flightApi = new FlightApi(this);
+        placesApi = new PlacesApi(this);
+        localAi = new LocalAi(this);
 
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState);
@@ -219,6 +223,60 @@ public class MainActivity extends Activity {
             }, "flight-account").start();
         }
 
+        // ---------------- Google 地點 API（飯店清單、評分、評論數）----------------
+
+        @JavascriptInterface
+        public boolean hasPlacesKey() {
+            return placesApi.hasKey();
+        }
+
+        @JavascriptInterface
+        public String getPlacesKeyHint() {
+            return placesApi.keyHint();
+        }
+
+        @JavascriptInterface
+        public void clearPlacesKey() {
+            placesApi.clear();
+        }
+
+        @JavascriptInterface
+        public void placesTestSave(String reqId, String key) {
+            async(reqId, () -> { placesApi.testAndSave(key); return "ok"; });
+        }
+
+        @JavascriptInterface
+        public void placesSearch(String reqId, String paramsJson) {
+            async(reqId, () -> placesApi.search(paramsJson));
+        }
+
+        // ---------------- 本地 AI（OpenAI 相容，例如 llama.cpp）----------------
+
+        @JavascriptInterface
+        public String aiGetConfig() {
+            return localAi.config();
+        }
+
+        @JavascriptInterface
+        public void aiClear() {
+            localAi.clear();
+        }
+
+        @JavascriptInterface
+        public void aiModels(String reqId, String url, String key) {
+            async(reqId, () -> localAi.models(url, key));
+        }
+
+        @JavascriptInterface
+        public void aiTestSave(String reqId, String url, String key, String model) {
+            async(reqId, () -> { localAi.testAndSave(url, key, model); return localAi.config(); });
+        }
+
+        @JavascriptInterface
+        public void aiChat(String reqId, String messagesJson, int maxTokens) {
+            async(reqId, () -> localAi.chat(messagesJson, maxTokens));
+        }
+
         /** 開啟訂票網站：先解析 Google 轉址，失敗時改開 fallbackUrl。 */
         @JavascriptInterface
         public void openBooking(String url, String postData, String fallbackUrl) {
@@ -229,6 +287,21 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> handleUrl(Uri.parse(finalUrl)));
             }, "open-booking").start();
         }
+    }
+
+    private void async(String reqId, java.util.concurrent.Callable<String> task) {
+        new Thread(() -> {
+            try {
+                deliver(reqId, true, task.call());
+            } catch (Exception e) {
+                String m = e.getMessage();
+                if (e instanceof java.net.UnknownHostException) m = "找不到主機，請確認網址";
+                else if (e instanceof java.net.SocketTimeoutException) m = "連線逾時";
+                else if (e instanceof javax.net.ssl.SSLException) m = "https 憑證無法驗證（不支援自簽憑證）";
+                else if (e instanceof java.net.ConnectException) m = "無法連線到伺服器";
+                deliver(reqId, false, m == null ? "查詢失敗" : m);
+            }
+        }, "bridge-call").start();
     }
 
     private void deliver(String reqId, boolean ok, String body) {
