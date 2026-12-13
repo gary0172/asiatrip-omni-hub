@@ -144,10 +144,10 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** 對話框配色跟隨網頁深淺主題。 */
-    int dialogTheme() {
-        return isDark ? android.R.style.Theme_Material_Dialog_Alert
-                : android.R.style.Theme_Material_Light_Dialog_Alert;
+    /** 通知網頁端顯示／更新「新版本」視窗。 */
+    void sendUpdateEvent(JSONObject ev) {
+        if (webView == null) return;
+        webView.evaluateJavascript("window.__onUpdateEvent && window.__onUpdateEvent(" + ev.toString() + ")", null);
     }
 
     /** 把更新狀態顯示在「設定」分頁。 */
@@ -181,6 +181,21 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void checkForUpdate() {
             runOnUiThread(() -> updater.check(true));
+        }
+
+        @JavascriptInterface
+        public void updateInstall() {
+            runOnUiThread(() -> updater.install());
+        }
+
+        @JavascriptInterface
+        public void updateSkip() {
+            runOnUiThread(() -> updater.skip());
+        }
+
+        @JavascriptInterface
+        public void updateCancel() {
+            updater.cancel();
         }
 
         // ---------------- 即時機票（SerpApi / Google 機票）----------------

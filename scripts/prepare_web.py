@@ -44,6 +44,11 @@ def cut(html, pattern, replacement, label, flags=re.S):
 #   手機橫放時高度不足 600，仍維持手機版導覽列
 # ---------------------------------------------------------------------------
 APP_CSS = """
+  <style>
+    #tab-settings .t-card { min-width: 0; overflow-wrap: anywhere; }
+    #tab-settings select { text-overflow: ellipsis; }
+    html, body { overflow-x: hidden; }
+  </style>
   <!-- Android App styles (injected by scripts/prepare_web.py) -->
   <style>
     html { -webkit-tap-highlight-color: transparent; }
@@ -188,25 +193,33 @@ SETTINGS_SECTION = f"""
               <p class="text-xs t-text-secondary leading-relaxed">
                 用來解讀你描述的住宿需求、從搜尋結果挑選推薦飯店，不消耗 Google 與 SerpApi 額度。AI 不提供價格與評分，這些仍來自 Google。只接受 https 網址；自簽憑證需比對指紋後信任。
               </p>
-              <div class="flex items-center justify-between gap-2 text-sm">
-                <span class="t-text-secondary">目前狀態</span>
-                <span id="ai-status" class="font-bold t-text-primary text-right">—</span>
+              <div id="ai-status" class="rounded-xl t-subtle border px-3 py-2 text-xs font-bold t-text-primary break-all">—</div>
+              <div>
+                <label for="ai-url" class="block text-xs font-bold t-text-muted mb-1.5">API 網址</label>
+                <div class="flex gap-2">
+                  <input type="url" id="ai-url" autocomplete="off" inputmode="url" placeholder="https://192.168.1.10:8080"
+                    class="t-input flex-1 min-w-0 rounded-xl border px-3.5 py-2.5 text-sm font-semibold outline-none" />
+                  <button id="ai-hist-btn" type="button" aria-label="已儲存的網址與模型"
+                    class="shrink-0 w-12 rounded-xl t-subtle border t-text-secondary text-base font-extrabold">▾</button>
+                </div>
+                <ul id="ai-hist" class="hidden mt-1.5 rounded-xl t-card border p-1 space-y-0.5"></ul>
               </div>
-              <input type="url" id="ai-url" autocomplete="off" placeholder="https://你的主機:8080（可含或不含 /v1）"
-                class="t-input w-full rounded-xl border px-3.5 py-2.5 text-sm font-semibold outline-none" />
-              <input type="password" id="ai-key" autocomplete="off" placeholder="API Key（沒有設定可留空；留空會沿用已儲存的）"
-                class="t-input w-full rounded-xl border px-3.5 py-2.5 text-sm font-semibold outline-none" />
-              <div class="flex gap-2">
-                <button id="ai-load-models" type="button" class="shrink-0 px-4 py-2.5 rounded-xl t-subtle border t-text-secondary text-sm font-bold">讀取模型</button>
-                <select id="ai-model" class="t-input flex-1 min-w-0 rounded-xl border px-3 py-2.5 text-sm font-semibold outline-none">
-                  <option value="">先按「讀取模型」</option>
+              <div>
+                <label for="ai-key" class="block text-xs font-bold t-text-muted mb-1.5">API Key（沒有設定可留空；留空會沿用已儲存的）</label>
+                <input type="password" id="ai-key" autocomplete="off" placeholder="sk-..." class="t-input w-full min-w-0 rounded-xl border px-3.5 py-2.5 text-sm font-semibold outline-none" />
+              </div>
+              <div>
+                <label for="ai-model" class="block text-xs font-bold t-text-muted mb-1.5">模型</label>
+                <select id="ai-model" class="t-input w-full min-w-0 rounded-xl border px-3.5 py-2.5 text-sm font-semibold outline-none">
+                  <option value="">輸入網址後自動讀取</option>
                 </select>
               </div>
-              <div class="flex gap-2">
-                <button id="ai-test-save" type="button" class="flex-1 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-extrabold">測試並套用</button>
-                <button id="ai-clear" type="button" class="hidden px-4 py-2.5 rounded-xl t-subtle border t-text-secondary text-sm font-bold">清除</button>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="ai-load-models" type="button" class="px-4 py-2.5 rounded-xl t-subtle border t-text-secondary text-sm font-bold">讀取模型</button>
+                <button id="ai-test-save" type="button" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-extrabold">測試並套用</button>
               </div>
-              <p id="ai-msg" class="text-xs font-semibold text-indigo-500 min-h-[1rem]"></p>
+              <button id="ai-clear" type="button" class="hidden w-full px-4 py-2.5 rounded-xl border border-rose-500/40 text-rose-500 text-sm font-bold">清除 AI 設定</button>
+              <p id="ai-msg" class="text-xs font-semibold text-indigo-500 min-h-[1rem] break-all"></p>
               <div id="ai-cert-box" class="hidden rounded-2xl border border-amber-500/50 bg-amber-500/10 p-4 space-y-2 text-xs"></div>
             </div>
 

@@ -1716,9 +1716,15 @@
       [url, key, model, load, test].forEach(function (el) { if (el) el.disabled = true; });
       return;
     }
+    var statusEl = document.getElementById('ai-status');
     function paint() {
       var c = aiConfig();
-      setText('ai-status', c.enabled ? '✅ 已套用：' + c.model + (c.hasKey ? '（金鑰 ' + c.keyHint + '）' : '') + (c.pinned ? ' 🔒' : '') : '尚未設定');
+      if (statusEl) {
+        statusEl.innerHTML = c.enabled
+          ? '<div class="text-emerald-500">● 使用中：' + esc(c.model) + '</div>' +
+            '<div class="font-semibold t-text-muted mt-0.5">' + esc(c.url) + (c.hasKey ? '　金鑰 ' + esc(c.keyHint) : '') + (c.pinned ? '　🔒 自簽憑證' : '') + '</div>'
+          : '<span class="t-text-secondary">尚未設定・支援 llama.cpp、Ollama、LM Studio、vLLM 等 OpenAI 相容 API</span>';
+      }
       if (clear) clear.classList.toggle('hidden', !c.enabled);
       if (c.url && !url.value) url.value = c.url;
       if (c.model && !Array.prototype.some.call(model.options, function (o) { return o.value === c.model; })) {
@@ -1772,6 +1778,48 @@
         certBox.innerHTML = '<div class="font-bold text-rose-500">⚠️ 無法讀取伺服器憑證：' + esc(errText(e)) + '</div>';
       });
     }
+    // 已套用過的網址與模型（不記金鑰），從網址右側 ▾ 叫出
+    var HIST_KEY = 'asiatrip-ai-history';
+    var histBtn = document.getElementById('ai-hist-btn');
+    var histEl = document.getElementById('ai-hist');
+    var preferModel = '';
+    function hist() {
+      try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]') || []; } catch (e) { return []; }
+    }
+    function saveHist(list) {
+      try { localStorage.setItem(HIST_KEY, JSON.stringify(list.slice(0, 8))); } catch (e) { }
+    }
+    function remember() {
+      var c = aiConfig();
+      if (!c.enabled) return;
+      saveHist([{ url: c.url, model: c.model, pinned: !!c.pinned, at: Date.now() }]
+        .concat(hist().filter(function (x) { return !(x.url === c.url && x.model === c.model); })));
+    }
+    function renderHist() {
+      var h = hist();
+      histEl.innerHTML = h.length ? h.map(function (x, i) {
+        return '<li class="flex items-center gap-2 rounded-lg px-2.5 py-2 cursor-pointer hover:bg-indigo-500/10" data-i="' + i + '">' +
+          '<div class="flex-1 min-w-0"><div class="text-sm font-bold t-text-primary break-all">' + esc(x.model) + '</div>' +
+          '<div class="text-[0.6875rem] t-text-muted break-all">' + esc(x.url) + (x.pinned ? '・自簽憑證' : '') + '</div></div>' +
+          '<button type="button" data-del="' + i + '" aria-label="刪除" class="shrink-0 w-8 h-8 rounded-full t-text-muted text-sm">✕</button></li>';
+      }).join('') : '<li class="px-2.5 py-2 text-xs t-text-muted">尚無紀錄：測試並套用成功後會自動記住網址與模型</li>';
+    }
+    if (histBtn && histEl) {
+      histBtn.onclick = function () { renderHist(); histEl.classList.toggle('hidden'); };
+      histEl.onclick = function (e) {
+        var del = e.target.closest('[data-del]');
+        var h = hist();
+        if (del) { h.splice(Number(del.getAttribute('data-del')), 1); saveHist(h); renderHist(); return; }
+        var li = e.target.closest('li[data-i]');
+        if (!li) return;
+        var x = h[Number(li.getAttribute('data-i'))];
+        histEl.classList.add('hidden');
+        url.value = x.url;
+        preferModel = x.model;
+        model.innerHTML = '<option value="' + esc(x.model) + '">' + esc(x.model) + '</option>';
+        loadModels(false);
+      };
+    }
     var lastLoaded = '';
     function loadModels(auto) {
       var u = validUrl();
@@ -1786,7 +1834,7 @@
         var d = JSON.parse(body);
         var ids = (d.data || d.models || []).map(function (m) { return typeof m === 'string' ? m : (m.id || m.name || m.model); }).filter(Boolean);
         if (!ids.length) throw new Error('伺服器沒有回傳任何模型');
-        var cur = aiConfig().model;
+        var cur = preferModel || aiConfig().model;
         model.innerHTML = ids.map(function (id) { return '<option value="' + esc(id) + '">' + esc(id) + '</option>'; }).join('');
         if (ids.indexOf(cur) >= 0) model.value = cur;
         setText('ai-msg', '找到 ' + ids.length + ' 個模型，選好後按「測試並套用」');
@@ -1813,6 +1861,8 @@
       callNative('aiTestSave', [u, key.value.trim(), model.value]).then(function () {
         key.value = '';
         setText('ai-msg', '✅ 測試成功，已套用 ' + model.value);
+        preferModel = '';
+        remember();
         showToast('本地 AI 已套用 🤖');
         paint();
         ghRefresh();
@@ -1829,7 +1879,7 @@
       B.aiClear();
       url.value = '';
       key.value = '';
-      model.innerHTML = '<option value="">先按「讀取模型」</option>';
+      model.innerHTML = '<option value="">輸入網址後自動讀取</option>';
       setText('ai-msg', '');
       hideCert();
       showToast('已清除本地 AI 設定');
@@ -1837,6 +1887,101 @@
       ghRefresh();
     };
   }
+
+  // ==========================================================================
+  // App 更新視窗（底部彈出，跟隨深淺主題；下載與安裝由原生端處理）
+  // ==========================================================================
+  var upd = { info: null, el: null };
+
+  function notesHTML(text) {
+    var lines = String(text || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    if (!lines.length) return '<p class="t-text-muted">（無更新說明）</p>';
+    return lines.map(function (l) {
+      var bullet = /^[-*•]\s+/.test(l);
+      var t = esc(l.replace(/^[-*•]\s+/, '').replace(/^#+\s*/, '')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+      return bullet ? '<div class="flex gap-1.5"><span>•</span><span>' + t + '</span></div>' : '<p>' + t + '</p>';
+    }).join('');
+  }
+
+  function closeUpdateSheet() {
+    if (upd.el) upd.el.remove();
+    upd.el = null;
+  }
+
+  function openUpdateSheet(info) {
+    closeUpdateSheet();
+    upd.info = info;
+    var mb = info.size > 0 ? (info.size / 1048576).toFixed(1) + ' MB' : '';
+    var wrap = document.createElement('div');
+    wrap.className = 'fixed inset-0 z-[80] flex items-end sm:items-center justify-center';
+    wrap.innerHTML =
+      '<div data-upd-close class="absolute inset-0 bg-black/50"></div>' +
+      '<div class="t-card relative w-full sm:max-w-lg border rounded-t-3xl sm:rounded-3xl p-5 pb-6 space-y-3 shadow-2xl max-h-[88vh] overflow-y-auto">' +
+        '<div class="w-10 h-1.5 rounded-full t-subtle border mx-auto sm:hidden"></div>' +
+        '<div><h3 class="text-lg font-extrabold t-text-primary">🎉 發現新版本 ' + esc(info.tag) + '</h3>' +
+          '<div class="text-xs t-text-muted mt-0.5">目前 ' + esc(info.current) + (mb ? '・下載 ' + mb : '') + '</div></div>' +
+        '<div class="rounded-2xl t-subtle border p-3 text-sm t-text-secondary space-y-1 max-h-[38vh] overflow-y-auto break-words">' + notesHTML(info.notes) + '</div>' +
+        '<div id="upd-prog" class="space-y-2"></div>' +
+        '<button type="button" id="upd-go" class="w-full py-3 rounded-2xl bg-indigo-600 text-white text-sm font-extrabold">下載並安裝</button>' +
+        '<div class="grid grid-cols-2 gap-2">' +
+          '<button type="button" id="upd-later" class="py-2.5 rounded-xl t-subtle border t-text-secondary text-sm font-bold">稍後</button>' +
+          '<button type="button" id="upd-skip" class="py-2.5 rounded-xl text-sm font-bold t-text-muted">略過此版本</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(wrap);
+    upd.el = wrap;
+    wrap.querySelector('[data-upd-close]').onclick = closeUpdateSheet;
+    wrap.querySelector('#upd-later').onclick = closeUpdateSheet;
+    wrap.querySelector('#upd-skip').onclick = function () {
+      if (hasBridge && B.updateSkip) B.updateSkip();
+      closeUpdateSheet();
+      showToast('已略過 ' + info.tag + '，仍可在設定中手動檢查更新');
+    };
+    wrap.querySelector('#upd-go').onclick = function () {
+      if (hasBridge && B.updateInstall) B.updateInstall();
+    };
+  }
+
+  /** 原生端事件：available / permission / downloading / progress / done / error / cancelled。 */
+  window.__onUpdateEvent = function (ev) {
+    if (!ev) return;
+    if (ev.state === 'available') { openUpdateSheet(ev); return; }
+    if (!upd.el && upd.info) openUpdateSheet(upd.info);
+    if (!upd.el) return;
+    var prog = upd.el.querySelector('#upd-prog');
+    var go = upd.el.querySelector('#upd-go');
+    var later = upd.el.querySelector('#upd-later');
+    var skip = upd.el.querySelector('#upd-skip');
+    function line(cls, text) { return '<div class="rounded-xl border px-3 py-2 text-xs font-bold ' + cls + '">' + esc(text) + '</div>'; }
+    function bar(pct) {
+      return '<div class="h-2.5 rounded-full t-subtle border overflow-hidden"><div class="h-full bg-indigo-600 transition-all" style="width:' + pct + '%"></div></div>';
+    }
+    skip.classList.remove('hidden');
+    if (ev.state === 'permission') {
+      prog.innerHTML = line('bg-amber-500/10 border-amber-500/40 text-amber-600', '請在系統設定允許本 App「安裝未知應用程式」，返回後會自動繼續下載');
+    } else if (ev.state === 'downloading' || ev.state === 'progress') {
+      var pct = ev.pct || 0;
+      prog.innerHTML = bar(pct) + (ev.total ? '<div class="text-[0.6875rem] t-text-muted text-right">' +
+        (ev.done / 1048576).toFixed(1) + ' / ' + (ev.total / 1048576).toFixed(1) + ' MB</div>' : '');
+      go.disabled = true;
+      go.textContent = '下載中 ' + pct + '%';
+      later.textContent = '取消下載';
+      later.onclick = function () { if (B.updateCancel) B.updateCancel(); };
+      skip.classList.add('hidden');
+    } else if (ev.state === 'done') {
+      prog.innerHTML = bar(100) + line('t-emerald-soft', '下載完成，請在系統視窗按「更新」完成安裝');
+      go.disabled = true;
+      go.textContent = '等待安裝…';
+      later.textContent = '關閉';
+      later.onclick = closeUpdateSheet;
+    } else if (ev.state === 'error' || ev.state === 'cancelled') {
+      prog.innerHTML = line(ev.state === 'error' ? 'border-rose-500/40 bg-rose-500/10 text-rose-500' : 't-subtle t-text-secondary', ev.msg || '已取消');
+      go.disabled = false;
+      go.textContent = '重試';
+      later.textContent = '稍後';
+      later.onclick = closeUpdateSheet;
+    }
+  };
 
   window.addEventListener('DOMContentLoaded', initPlacesSettings);
   window.addEventListener('DOMContentLoaded', initAiSettings);

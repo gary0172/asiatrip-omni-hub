@@ -1,6 +1,5 @@
 package com.gary0172.asiatrip;
 
-import android.app.AlertDialog;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -12,10 +11,6 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
-import android.widget.LinearLayout;
-import android.widget.ProgressBar;
-import android.widget.TextView;
-import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -144,6 +139,8 @@ class UpdateManager {
         return m.find() ? Long.parseLong(m.group(1)) * 10 + Long.parseLong(m.group(2)) : -1;
     }
 
+    private Release pending = null;
+
     private void onChecked(Release r, boolean manual) {
         if (act.isFinishing()) return;
         if (r.code <= currentCode()) {
@@ -151,43 +148,41 @@ class UpdateManager {
             return;
         }
         if (!manual && r.tag.equals(prefs.getString(KEY_SKIP, ""))) return;
-
+        pending = r;
         act.reportUpdateStatus("發現新版本 " + r.tag);
-        StringBuilder msg = new StringBuilder();
-        msg.append("目前版本：v").append(currentName()).append('\n');
-        msg.append("最新版本：").append(r.tag).append('\n');
-        if (r.size > 0) msg.append("檔案大小：約 ").append(Math.max(1, r.size / 1024)).append(" KB\n");
-        if (!r.notes.isEmpty()) msg.append("\n更新內容：\n").append(r.notes).append('\n');
-        msg.append("\n要立即下載並安裝嗎？");
-
-        new AlertDialog.Builder(act, act.dialogTheme())
-                .setTitle("🎉 發現新版本")
-                .setMessage(msg.toString())
-                .setPositiveButton("立即更新", (d, w) -> startUpdate(r))
-                .setNegativeButton("稍後", null)
-                .setNeutralButton("略過此版本", (d, w) -> {
-                    prefs.edit().putString(KEY_SKIP, r.tag).apply();
-                    act.reportUpdateStatus("已略過 " + r.tag + "（仍可手動檢查更新）");
-                })
-                .show();
+        try {
+            // 更新視窗由網頁端繪製（跟隨深淺主題）
+            act.sendUpdateEvent(new JSONObject()
+                    .put("state", "available")
+                    .put("tag", r.tag)
+                    .put("current", "v" + currentName())
+                    .put("notes", r.notes)
+                    .put("size", r.size));
+        } catch (Exception ignored) { }
     }
 
-    // ------------------------------------------------------------------ 安裝權限
-
-    private void startUpdate(Release r) {
+    /** 網頁端按下「下載並安裝」。 */
+    void install() {
+        Release r = pending;
+        if (r == null || downloading) return;
         if (!act.getPackageManager().canRequestPackageInstalls()) {
             waitingForPermission = r;
-            new AlertDialog.Builder(act, act.dialogTheme())
-                    .setTitle("需要安裝權限")
-                    .setMessage("第一次更新需要允許本 App 安裝應用程式。\n\n請在接下來的畫面開啟「允許來自此來源」，返回 App 後會自動繼續更新。")
-                    .setPositiveButton("前往設定", (d, w) -> act.startActivity(new Intent(
-                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                            Uri.parse("package:" + act.getPackageName()))))
-                    .setNegativeButton("取消", (d, w) -> waitingForPermission = null)
-                    .show();
+            event("permission", null);
+            act.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + act.getPackageName())));
             return;
         }
         download(r);
+    }
+
+    void skip() {
+        if (pending == null) return;
+        prefs.edit().putString(KEY_SKIP, pending.tag).apply();
+        act.reportUpdateStatus("已略過 " + pending.tag + "（仍可手動檢查更新）");
+    }
+
+    void cancel() {
+        cancelled = true;
     }
 
     /** 從系統設定返回後，若已取得安裝權限就繼續更新。 */
@@ -199,32 +194,20 @@ class UpdateManager {
         }
     }
 
+    private void event(String state, JSONObject extra) {
+        try {
+            JSONObject j = extra != null ? extra : new JSONObject();
+            act.sendUpdateEvent(j.put("state", state));
+        } catch (Exception ignored) { }
+    }
+
     // ------------------------------------------------------------------ 下載與安裝
 
     private void download(Release r) {
         if (downloading) return;
         downloading = true;
         cancelled = false;
-
-        int pad = (int) (24 * act.getResources().getDisplayMetrics().density);
-        LinearLayout box = new LinearLayout(act);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(pad, pad / 2, pad, 0);
-        ProgressBar bar = new ProgressBar(act, null, android.R.attr.progressBarStyleHorizontal);
-        bar.setMax(100);
-        bar.setIndeterminate(r.size <= 0);
-        TextView txt = new TextView(act);
-        txt.setText("連線中…");
-        txt.setPadding(0, pad / 3, 0, 0);
-        box.addView(bar);
-        box.addView(txt);
-
-        AlertDialog dlg = new AlertDialog.Builder(act, act.dialogTheme())
-                .setTitle("下載更新 " + r.tag)
-                .setView(box)
-                .setCancelable(false)
-                .setNegativeButton("取消", (d, w) -> cancelled = true)
-                .show();
+        event("downloading", null);
         act.reportUpdateStatus("正在下載 " + r.tag + "…");
 
         new Thread(() -> {
@@ -256,10 +239,11 @@ class UpdateManager {
                                 int pct = (int) Math.min(100, done * 100 / total);
                                 if (pct != lastPct) {
                                     lastPct = pct;
-                                    final long doneKb = done / 1024, totalKb = total / 1024;
+                                    final long d = done, t = total;
                                     main.post(() -> {
-                                        bar.setProgress(pct);
-                                        txt.setText(pct + "%（" + doneKb + " / " + totalKb + " KB）");
+                                        try {
+                                            event("progress", new JSONObject().put("pct", pct).put("done", d).put("total", t));
+                                        } catch (Exception ignored) { }
                                     });
                                 }
                             }
@@ -275,28 +259,24 @@ class UpdateManager {
                 }
                 main.post(() -> {
                     downloading = false;
-                    dismissSafely(dlg);
+                    event("done", null);
                     act.reportUpdateStatus("下載完成，請在系統視窗中按「更新」完成安裝");
                 });
             } catch (Exception e) {
                 if (sessionId != -1) {
                     try { installer.abandonSession(sessionId); } catch (Exception ignored) { }
                 }
-                final String msg = cancelled ? "已取消更新" : "下載失敗：" + e.getMessage();
+                final boolean wasCancelled = cancelled;
+                final String msg = wasCancelled ? "已取消更新" : "下載失敗：" + e.getMessage();
                 main.post(() -> {
                     downloading = false;
-                    dismissSafely(dlg);
+                    try {
+                        event(wasCancelled ? "cancelled" : "error", new JSONObject().put("msg", msg));
+                    } catch (Exception ignored) { }
                     act.reportUpdateStatus(msg);
-                    if (!cancelled) Toast.makeText(act, msg, Toast.LENGTH_LONG).show();
                 });
             }
         }, "update-download").start();
-    }
-
-    private void dismissSafely(AlertDialog dlg) {
-        try {
-            if (dlg.isShowing() && !act.isFinishing()) dlg.dismiss();
-        } catch (Exception ignored) { }
     }
 
     // ------------------------------------------------------------------ 工具
